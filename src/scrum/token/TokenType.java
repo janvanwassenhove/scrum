@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Getter
 public enum TokenType {
-    Comment("\\#REVIEW.*|\\#SPRINTGOAL.*"),
+    Comment("\\#REVIEW.*|\\#SPRINTGOAL.*|\\#TEAM.*"),
     LineBreak("[\\n\\r]"),
     Whitespace("[\\s\\t]"),
     Keyword("(#INTENT|#END INTENT|I WANT TO DEFINE|END OF API|END OF ENDPOINT|END WHEN|EPIC|END OF EPIC|USER STORY|END OF STORY|ASK|SAY|IF|ELSE|ELSEIF|END IF|END OF ITERATION|end|scenario|RETURN ANSWER|I WANT TO ITERATE|FOR RANGE|by|break|next|API|ENDPOINT|BASE|METHOD|PATH|QUERY_PARAMS|RETURNS|ARE|WHEN|REQUEST|RESPOND|WITH)(?=\\s|$)"),
@@ -16,7 +16,7 @@ public enum TokenType {
     Null("(null)(?=,|\\s|$)"),
     This("(this)(?=,|\\s|$)"),
     Text("\"([^\"]*)\""),
-    Operator("(\\+|-|\\*|/{1,2}|%|>=|>|<=|<{1,2}|={1,2}|IS{1,2}|!=|!|:{2}|\\(|\\)|(NEW|AND|OR)(?=\\s|$))"),
+    Operator("(\\+|-|\\*|/{1,2}|%|>=|>|<=|<{1,2}|={1,2}|IS{1,2}|!=|!|:{2}|\\(|\\)|(NEW|AND|OR|ADDING)(?=\\s|$))"),
     Variable("[a-zA-Z_]+[a-zA-Z0-9_]*");
 
     private final String regex;

@@ -1,82 +1,66 @@
 <assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0 http://maven.apache.org/xsd/assembly-2.2.0.xsd">
+    <!-- The portable SDK: needs Java on the computer. packaging/bundle.sh adds Java to it. -->
     <id>sdk</id>
     <formats>
         <format>zip</format>
         <format>tar.gz</format>
     </formats>
-    <includeBaseDirectory>true</includeBaseDirectory>
     <baseDirectory>scrum-${project.version}</baseDirectory>
 
-    <fileSets>
-        <!-- Launcher scripts (bin/) -->
-        <fileSet>
-            <directory>development</directory>
+    <files>
+        <file>
+            <source>target/${project.artifactId}-${project.version}.jar</source>
+            <outputDirectory>lib</outputDirectory>
+            <destName>scrum.jar</destName>
+        </file>
+        <file>
+            <source>development/scrum.bat</source>
             <outputDirectory>bin</outputDirectory>
-            <includes>
-                <include>scrum.bat</include>
-                <include>scrum.ps1</include>
-                <include>scrum.sh</include>
-            </includes>
+            <lineEnding>dos</lineEnding>
+        </file>
+        <file>
+            <source>development/scrum.sh</source>
+            <outputDirectory>bin</outputDirectory>
+            <destName>scrum</destName>
             <fileMode>0755</fileMode>
-        </fileSet>
+            <lineEnding>unix</lineEnding>
+        </file>
+        <file>
+            <source>installers/install.sh</source>
+            <outputDirectory>installers</outputDirectory>
+            <fileMode>0755</fileMode>
+            <lineEnding>unix</lineEnding>
+        </file>
+    </files>
 
-        <!-- Examples directory -->
+    <fileSets>
+        <fileSet>
+            <directory>installers</directory>
+            <outputDirectory>installers</outputDirectory>
+            <includes>
+                <include>*.bat</include>
+                <include>*.ps1</include>
+            </includes>
+            <lineEnding>dos</lineEnding>
+        </fileSet>
         <fileSet>
             <directory>development/examples</directory>
             <outputDirectory>examples</outputDirectory>
-            <includes>
-                <include>**/*.scrum</include>
-                <include>**/*.md</include>
-            </includes>
-            <fileMode>0644</fileMode>
         </fileSet>
-
-        <!-- Documentation -->
         <fileSet>
             <directory>docs</directory>
             <outputDirectory>docs</outputDirectory>
-            <includes>
-                <include>**/*.md</include>
-            </includes>
-            <fileMode>0644</fileMode>
         </fileSet>
-
-        <!-- Root files (LICENSE, README) -->
         <fileSet>
             <directory>.</directory>
             <outputDirectory>.</outputDirectory>
             <includes>
                 <include>LICENSE</include>
                 <include>README.md</include>
+                <include>ROADMAP.md</include>
             </includes>
-            <fileMode>0644</fileMode>
-        </fileSet>
-
-        <!-- Installation scripts -->
-        <fileSet>
-            <directory>installers</directory>
-            <outputDirectory>installers</outputDirectory>
-            <includes>
-                <include>install.bat</include>
-                <include>install.ps1</include>
-                <include>install.sh</include>
-                <include>uninstall.bat</include>
-                <include>uninstall.ps1</include>
-                <include>uninstall.sh</include>
-            </includes>
-            <fileMode>0755</fileMode>
         </fileSet>
     </fileSets>
-
-    <!-- JAR file (lib/) -->
-    <files>
-        <file>
-            <source>target/${project.artifactId}-${project.version}.jar</source>
-            <outputDirectory>lib</outputDirectory>
-            <destName>scrum-${project.version}.jar</destName>
-            <fileMode>0644</fileMode>
-        </file>
-    </files>
 </assembly>

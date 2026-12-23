@@ -1,41 +1,37 @@
-#!/usr/bin/env bash
+#!/bin/sh
+# Runs a SCRUM program. Installed as bin/scrum; also works from the development folder.
+self=$0
+while [ -L "$self" ]; do # follow symbolic links, such as ~/.local/bin/scrum
+    target=$(readlink "$self")
+    case $target in
+        /*) self=$target ;;
+        *) self=$(dirname "$self")/$target ;;
+    esac
+done
+bin=$(cd "$(dirname "$self")" && pwd)
 
-# SCRUM Programming Language Launcher Script
-# Determines SCRUM_HOME dynamically and launches SCRUM programs
-
-# Determine SCRUM_HOME from script location
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export SCRUM_HOME="$SCRIPT_DIR"
-
-# Check if Java is available
-if ! command -v java &> /dev/null; then
-    echo "Error: Java is not installed or not in PATH"
-    echo "SCRUM requires Java 25 or higher"
-    echo "Download from: https://adoptium.net/"
+if [ -f "$bin/scrum.jar" ]; then
+    SCRUM_HOME=$bin
+    jar=$bin/scrum.jar
+else
+    SCRUM_HOME=$(dirname "$bin")
+    jar=$SCRUM_HOME/lib/scrum.jar
+fi
+export SCRUM_HOME
+if [ ! -f "$jar" ]; then
+    echo "SCRUM is incomplete: $jar is missing. Install it again, or run 'mvn package' in a source checkout." >&2
     exit 1
 fi
 
-# Check Java version (require 25+)
-JAVA_VERSION=$(java -version 2>&1 | head -1 | cut -d'"' -f2 | cut -d'.' -f1)
-if [ "$JAVA_VERSION" -lt 25 ]; then
-    echo "Error: SCRUM requires Java 25 or higher"
-    echo "Current Java version: $(java -version 2>&1 | head -1)"
-    echo "Download Java 25+ from: https://adoptium.net/"
+# Prefer the Java that ships with SCRUM, then java on the PATH, then JAVA_HOME.
+if [ -x "$SCRUM_HOME/runtime/bin/java" ]; then
+    java=$SCRUM_HOME/runtime/bin/java
+elif command -v java >/dev/null 2>&1; then
+    java=java
+elif [ -x "${JAVA_HOME:-}/bin/java" ]; then
+    java=$JAVA_HOME/bin/java
+else
+    echo "SCRUM needs Java 25 or newer: https://adoptium.net" >&2
     exit 1
 fi
-
-# Check if JAR file exists
-JAR_FILE="$SCRUM_HOME/scrum.jar"
-if [ ! -f "$JAR_FILE" ]; then
-    # Try lib directory (SDK distribution layout)
-    JAR_FILE="$SCRUM_HOME/../lib/scrum-"*.jar
-    if [ ! -f $JAR_FILE ]; then
-        echo "Error: scrum.jar not found"
-        echo "Expected location: $SCRUM_HOME/scrum.jar"
-        echo "Or: $SCRUM_HOME/../lib/scrum-*.jar"
-        exit 1
-    fi
-fi
-
-# Launch SCRUM with all provided arguments
-java -jar "$JAR_FILE" "$@"
+exec "$java" -jar "$jar" "$@"

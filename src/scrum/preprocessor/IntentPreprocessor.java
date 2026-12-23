@@ -2,186 +2,182 @@ package scrum.preprocessor;
 
 import scrum.LexicalParser;
 import scrum.StatementParser;
-import scrum.exception.SyntaxException;
+import scrum.context.definition.DefinitionContext;
 import scrum.preprocessor.llm.LLMException;
 import scrum.preprocessor.llm.LLMProvider;
-import scrum.preprocessor.llm.LLMProviderFactory;
-import scrum.preprocessor.llm.QuotaExceededException;
-import scrum.preprocessor.llm.RateLimitException;
+import scrum.preprocessor.llm.Team;
 import scrum.statement.CompositeStatement;
-import scrum.statement.IntentBlockStatement;
-import scrum.statement.Statement;
 import scrum.token.Token;
+import scrum.token.TokenType;
 
-import java.util.HashSet;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Preprocessor that transforms #INTENT blocks into executable SCRUM code.
- * Uses LLM to translate natural language intents into proper SCRUM statements.
- * Supports fallback to alternative providers when quota or rate limits are exceeded.
+ * Backlog refinement: replaces every #INTENT block in a program's source with SCRUM code written by the team.
+ * The result is an ordinary SCRUM program without any AI in it.
  */
 public class IntentPreprocessor {
-    
-    private static final int MAX_RETRIES = 3;
-    private final List<LLMProvider> providerChain;
-    private final Set<String> failedProviders;
-    
-    public IntentPreprocessor() {
-        this.providerChain = LLMProviderFactory.createFallbackChain();
-        this.failedProviders = new HashSet<>();
+
+    private static final int MAX_ATTEMPTS = 3;
+
+    /** Comments and texts are matched too, so that a mention of #INTENT inside them is left alone. */
+    private static final Pattern DIRECTIVES = Pattern.compile(
+            "#REVIEW[^\\n]*|#SPRINTGOAL[^\\n]*|\"[^\"]*\"|#TEAM(?<team>[^\\r\\n]*)|#INTENT(?<intent>(?s:.*?))#END INTENT");
+    private static final Pattern FENCE = Pattern.compile("(?s)```[a-zA-Z]*[ \\t]*\\R(.*?)```");
+    private static final Pattern WRAPPED_IN_STORY =
+            Pattern.compile("(?s)USER STORY\\s+\"[^\"]*\"[ \\t]*\\R(.*?)\\R?[ \\t]*END OF STORY\\b.*");
+
+    private final List<LLMProvider> team;
+
+    public IntentPreprocessor(List<LLMProvider> team) {
+        this.team = new ArrayList<>(team);
     }
-    
-    /**
-     * Constructor for testing with a custom LLM provider.
-     */
-    public IntentPreprocessor(LLMProvider llmProvider) {
-        this.providerChain = List.of(llmProvider);
-        this.failedProviders = new HashSet<>();
+
+    public static boolean hasIntents(String source) {
+        return countIntents(source) > 0;
     }
-    
-    /**
-     * Process all intent blocks in the given statement tree.
-     * Transforms IntentBlockStatement nodes by calling LLM and reparsing the generated code.
-     * 
-     * @param statement The root statement to process
-     * @throws IntentPreprocessorException if preprocessing fails
-     */
-    public void processIntents(CompositeStatement statement) throws IntentPreprocessorException {
-        transformIntents(statement);
-    }
-    
-    /**
-     * Recursively traverse the AST and transform all IntentBlockStatement nodes.
-     */
-    private void transformIntents(CompositeStatement compositeStatement) throws IntentPreprocessorException {
-        List<Statement> statements = compositeStatement.getStatements2Execute();
-        
-        for (int i = 0; i < statements.size(); i++) {
-            Statement stmt = statements.get(i);
-            
-            if (stmt instanceof IntentBlockStatement) {
-                IntentBlockStatement intentStmt = (IntentBlockStatement) stmt;
-                
-                // Transform this intent block
-                transformIntentBlock(intentStmt);
-                
-            } else if (stmt instanceof CompositeStatement) {
-                // Recursively process nested composite statements
-                transformIntents((CompositeStatement) stmt);
-            }
+
+    /** Refine a program with the team that its #TEAM line and the user's settings select. */
+    public static String refineWithConfiguredTeam(String source) throws IntentPreprocessorException {
+        if (!hasIntents(source)) {
+            return source;
         }
-    }
-    
-    /**
-     * Transform a single intent block by generating code and replacing its contents.
-     * Tries multiple providers in fallback chain if quota or rate limits are hit.
-     */
-    private void transformIntentBlock(IntentBlockStatement intentBlock) throws IntentPreprocessorException {
-        String intent = intentBlock.getRawIntent();
-        String generatedCode = null;
-        String lastError = null;
-        
-        // Try each provider in the fallback chain
-        for (LLMProvider provider : providerChain) {
-            String providerName = provider.getProviderName();
-            
-            // Skip providers that have already failed with quota/rate limit issues
-            if (failedProviders.contains(providerName)) {
-                continue;
-            }
-            
-            // Try up to MAX_RETRIES times with feedback on this provider
-            for (int attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-                try {
-                    // Generate SCRUM code from the intent
-                    if (attempt == 1) {
-                        generatedCode = provider.generateCode(intent);
-                    } else {
-                        // On retry, include error feedback in the prompt
-                        String feedbackPrompt = intent + "\n\nPrevious attempt generated invalid SCRUM code. Error: " + 
-                                lastError + "\nPlease correct the syntax and try again.";
-                        generatedCode = provider.generateCode(feedbackPrompt);
-                    }
-                    
-                    // Parse the generated code
-                    List<Statement> parsedStatements = parseGeneratedCode(generatedCode);
-                    
-                    // Replace the intent block's statements with the generated ones
-                    intentBlock.getStatements2Execute().clear();
-                    for (Statement stmt : parsedStatements) {
-                        intentBlock.addStatement(stmt);
-                    }
-                    
-                    // Mark as successfully generated
-                    intentBlock.setGenerated(true);
-                    
-                    // Success - exit completely
-                    return;
-                    
-                } catch (QuotaExceededException | RateLimitException e) {
-                    // Mark this provider as failed and try the next one in the chain
-                    failedProviders.add(providerName);
-                    System.err.println("Provider " + providerName + " failed with: " + e.getMessage());
-                    System.err.println("Trying next provider in fallback chain...");
-                    break; // Break retry loop, move to next provider
-                    
-                } catch (LLMException e) {
-                    // Other LLM errors (network, timeout, etc.) - fail immediately
-                    throw new IntentPreprocessorException(
-                        "Failed to generate code from LLM (" + providerName + ") for intent: " + 
-                        intent.substring(0, Math.min(100, intent.length())) + "...",
-                        e
-                    );
-                } catch (SyntaxException e) {
-                    lastError = e.getMessage();
-                    
-                    if (attempt == MAX_RETRIES) {
-                        // Final retry attempt failed - try next provider
-                        System.err.println("Provider " + providerName + " failed after " + MAX_RETRIES + 
-                                " attempts to generate valid syntax. Trying next provider...");
-                        break; // Break retry loop, move to next provider
-                    }
-                    
-                    // Continue to next retry attempt with same provider
+        List<LLMProvider> ready = new ArrayList<>();
+        StringBuilder reasons = new StringBuilder();
+        try {
+            for (LLMProvider provider : new Team().assemble(teamOf(source))) {
+                Optional<String> impediment = provider.impediment();
+                if (impediment.isEmpty()) {
+                    ready.add(provider);
+                } else {
+                    reasons.append("\n  - ").append(provider.getProviderName()).append(": ").append(impediment.get());
                 }
             }
+        } catch (IllegalArgumentException e) {
+            throw new IntentPreprocessorException(e.getMessage(), e);
         }
-        
-        // All providers exhausted
-        throw new IntentPreprocessorException(
-            "Unable to translate intent to valid SCRUM code after trying all providers in fallback chain.\n" +
-            "Intent: " + intent.substring(0, Math.min(200, intent.length())) + 
-            (intent.length() > 200 ? "..." : "") + "\n" +
-            "Last error: " + lastError + "\n" +
-            "Failed providers: " + failedProviders + "\n" +
-            "Configure additional providers with SCRUM_LLM_FALLBACK_CHAIN."
-        );
+        if (ready.isEmpty()) {
+            throw new IntentPreprocessorException("This program has an #INTENT, but nobody on the team is available:"
+                    + (reasons.isEmpty() ? " the team is empty" : reasons)
+                    + "\nStart Ollama, or pick a provider, for example " + Team.TEAM_ENV + "=claude."
+                    + "\nRun 'scrum --team' to see who can help.");
+        }
+        return new IntentPreprocessor(ready).refine(source);
     }
-    
-    /**
-     * Parse generated SCRUM code into a list of statements.
-     * Expects the code to be a complete USER STORY block or sequence of statements.
-     */
-    private List<Statement> parseGeneratedCode(String code) throws SyntaxException {
-        // Tokenize the generated code
-        LexicalParser lexer = new LexicalParser(code);
-        List<Token> tokens = lexer.parse();
-        
-        // Parse into statements
-        CompositeStatement tempStatement = new CompositeStatement();
-        StatementParser.parse(tokens, tempStatement);
-        
-        return tempStatement.getStatements2Execute();
+
+    /** Replace every #INTENT block in the source with generated code. */
+    public String refine(String source) throws IntentPreprocessorException {
+        int total = countIntents(source);
+        int current = 0;
+        StringBuilder refined = new StringBuilder();
+        Matcher matcher = DIRECTIVES.matcher(source);
+        while (matcher.find()) {
+            String intent = matcher.group("intent");
+            if (intent == null) {
+                continue; // stays in the source as it is
+            }
+            int lineStart = source.lastIndexOf('\n', matcher.start()) + 1;
+            String indent = source.substring(lineStart, matcher.start());
+            String code = intent.isBlank() ? "" : generate(intent.strip(), "intent " + ++current + " of " + total);
+            matcher.appendReplacement(refined, Matcher.quoteReplacement(
+                    indent.isBlank() ? code.replace("\n", "\n" + indent) : code));
+        }
+        return matcher.appendTail(refined).toString();
     }
-    
-    /**
-     * Check if at least one LLM provider is available before preprocessing.
-     * 
-     * @return true if at least one provider is ready to use
-     */
-    public boolean isLLMAvailable() {
-        return !providerChain.isEmpty() && providerChain.stream().anyMatch(LLMProvider::isAvailable);
+
+    private String generate(String intent, String label) throws IntentPreprocessorException {
+        String prompt = buildPrompt(intent);
+        StringBuilder failures = new StringBuilder();
+        for (LLMProvider provider : List.copyOf(team)) {
+            System.err.println("Refining " + label + " with " + provider.getProviderName() + "...");
+            String feedback = "";
+            try {
+                for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+                    String code = clean(provider.generate(prompt + feedback));
+                    Optional<String> problem = findProblem(code);
+                    if (problem.isEmpty()) {
+                        return code;
+                    }
+                    feedback = "\n\nYour previous answer was not valid SCRUM.\nAnswer:\n" + code
+                            + "\nProblem: " + problem.get() + "\nAnswer again with corrected statements only.";
+                    if (attempt == MAX_ATTEMPTS) {
+                        failures.append("\n  - ").append(provider.getProviderName())
+                                .append(": no valid SCRUM after ").append(MAX_ATTEMPTS)
+                                .append(" attempts (").append(problem.get()).append(")");
+                    }
+                }
+            } catch (LLMException e) {
+                failures.append("\n  - ").append(e.getMessage());
+                System.err.println("  " + e.getMessage());
+                team.remove(provider); // do not wait for it again for the next intent
+            }
+        }
+        throw new IntentPreprocessorException("Nobody on the team could refine " + label + ":\n    "
+                + intent.lines().findFirst().orElse("") + (failures.isEmpty() ? "\n  - nobody is left on the team" : failures));
+    }
+
+    static String buildPrompt(String intent) {
+        try (var template = IntentPreprocessor.class.getResourceAsStream("/scrum/intent-prompt.md")) {
+            return new String(template.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("{{today}}", LocalDate.now().toString())
+                    .replace("{{intent}}", intent);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Models like to add reasoning, markdown or a USER STORY around the statements. */
+    static String clean(String answer) {
+        String code = answer.replaceAll("(?s)<think>.*?</think>", "").replace("\r\n", "\n");
+        Matcher fence = FENCE.matcher(code);
+        if (fence.find()) {
+            code = fence.group(1);
+        }
+        Matcher story = WRAPPED_IN_STORY.matcher(code.strip());
+        if (story.matches() && code.indexOf("USER STORY") == code.lastIndexOf("USER STORY")) {
+            code = story.group(1);
+        }
+        return code.stripIndent().strip();
+    }
+
+    /** Check the code the way it will be used: as the statements of a story. */
+    static Optional<String> findProblem(String code) {
+        if (code.isBlank()) {
+            return Optional.of("The answer is empty.");
+        }
+        DefinitionContext.pushScope(DefinitionContext.newScope());
+        try {
+            List<Token> tokens = new LexicalParser(code).parse();
+            for (Token token : tokens) {
+                if (token.getType() == TokenType.Keyword
+                        && List.of("EPIC", "USER STORY", "END OF STORY", "END OF EPIC", "#INTENT").contains(token.getValue())) {
+                    return Optional.of("`" + token.getValue() + "` is not allowed here, write statements only.");
+                }
+            }
+            StatementParser.parseProgram(tokens, new CompositeStatement());
+            return Optional.empty();
+        } catch (RuntimeException e) { // the parser does not only throw SyntaxException on malformed code
+            return Optional.of(e.getMessage() == null ? "The code is incomplete." : e.getMessage());
+        } finally {
+            DefinitionContext.endScope();
+        }
+    }
+
+    private static int countIntents(String source) {
+        return (int) DIRECTIVES.matcher(source).results()
+                .filter(match -> match.group("intent") != null && !match.group("intent").isBlank()).count();
+    }
+
+    static String teamOf(String source) {
+        return DIRECTIVES.matcher(source).results().map(match -> match.group("team"))
+                .filter(team -> team != null).findFirst().orElse(null);
     }
 }

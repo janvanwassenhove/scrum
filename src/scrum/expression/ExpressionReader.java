@@ -56,6 +56,8 @@ public class ExpressionReader {
             switch (token.getType()) {
                 case Operator:
                     Operator operator = Operator.getType(token.getValue());
+                    if (operator == null)
+                        throw new SyntaxException(String.format("Unknown operator `%s` at line %d", token.getValue(), token.getRow()));
                     switch (operator) {
                         case LeftParen:
                             operators.push(operator);
@@ -64,6 +66,8 @@ public class ExpressionReader {
                             //until left bracket is not reached
                             while (!operators.empty() && operators.peek() != Operator.LeftParen)
                                 applyTopOperator();
+                            if (operators.empty())
+                                throw new SyntaxException(String.format("Closing `)` without `(` at line %d", token.getRow()));
                             operators.pop(); //pop left bracket
                             break;
                         default:
@@ -129,6 +133,11 @@ public class ExpressionReader {
         // e.g. a + b
         Operator operator = operators.pop();
         Class<? extends OperatorExpression> operatorType = operator.getType();
+        if (operatorType == null)
+            throw new SyntaxException(String.format("Unbalanced `%s` in expression", operator.getCharacter()));
+        int required = BinaryOperatorExpression.class.isAssignableFrom(operatorType) ? 2 : 1;
+        if (operands.size() < required)
+            throw new SyntaxException(String.format("Operator `%s` is missing a value", operator.getCharacter()));
         Expression left = operands.pop();
         if (BinaryOperatorExpression.class.isAssignableFrom(operatorType)) {
             Expression right = operands.pop();

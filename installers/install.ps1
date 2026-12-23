@@ -1,208 +1,111 @@
-# SCRUM Programming Language SDK Installer (PowerShell)
-# Requires: PowerShell 5.0+, Administrator privileges for system-wide installation
-
+# Installs SCRUM for the current user. No administrator rights and no Java needed.
+#
+#   irm https://github.com/janvanwassenhove/scrum/releases/latest/download/install.ps1 | iex
+#
+# From an extracted SDK, run installers\install.bat (or this script). It then installs that SDK instead of
+# downloading. Works in Windows PowerShell 5.1 and newer. It throws instead of using "exit", because that would
+# close the window of someone who used the command above.
 param(
-    [string]$InstallDir = "",
-    [switch]$SystemWide = $false
+    [string]$Dir = $(if ($env:SCRUM_INSTALL_DIR) { $env:SCRUM_INSTALL_DIR } else { "$env:LOCALAPPDATA\Programs\SCRUM" }),
+    [string]$Version = 'latest',
+    [switch]$NoPath,
+    [switch]$Uninstall
 )
 
-Write-Host "================================================================" -ForegroundColor Cyan
-Write-Host "  SCRUM Programming Language SDK Installer" -ForegroundColor Cyan
-Write-Host "================================================================" -ForegroundColor Cyan
-Write-Host ""
+function Test-Scrum([string]$Folder) { Test-Path "$Folder\lib\scrum*.jar" }
 
-# Determine SDK root directory (parent of installers folder)
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$SdkRoot = Split-Path -Parent $ScriptDir
-Write-Host "Installing SCRUM SDK from: $SdkRoot"
-Write-Host ""
-
-# Check if Java is installed
-try {
-    $javaVersion = & java -version 2>&1 | Select-String "version" | ForEach-Object { $_ -replace '.*"([^"]+)".*', '$1' }
-    $javaMajor = ($javaVersion -split '\.')[0]
-    
-    if ([int]$javaMajor -lt 25) {
-        Write-Host "[ERROR] SCRUM requires Java 25 or higher" -ForegroundColor Red
-        Write-Host "Current Java version: $javaVersion" -ForegroundColor Yellow
-        Write-Host "Download Java 25+ from: https://adoptium.net/"
-        Write-Host ""
-        Read-Host "Press Enter to exit"
-        exit 1
-    }
-    
-    Write-Host "[OK] Java $javaVersion detected" -ForegroundColor Green
-    Write-Host ""
-} catch {
-    Write-Host "[ERROR] Java is not installed or not in PATH" -ForegroundColor Red
-    Write-Host ""
-    Write-Host "SCRUM requires Java 25 or higher."
-    Write-Host "Download from: https://adoptium.net/"
-    Write-Host ""
-    Read-Host "Press Enter to exit"
-    exit 1
-}
-
-# Determine default installation directory
-if ($SystemWide) {
-    $DefaultInstallDir = "$env:ProgramFiles\SCRUM"
-} else {
-    $DefaultInstallDir = "$env:LOCALAPPDATA\Programs\SCRUM"
-}
-
-# Ask for installation directory if not provided
-if ([string]::IsNullOrWhiteSpace($InstallDir)) {
-    $response = Read-Host "Installation directory [$DefaultInstallDir]"
-    if ([string]::IsNullOrWhiteSpace($response)) {
-        $InstallDir = $DefaultInstallDir
-    } else {
-        $InstallDir = $response
+# Only what the SDK put there: the folder may hold programs of the user.
+function Remove-ScrumFiles([string]$Folder) {
+    foreach ($item in 'bin', 'lib', 'runtime', 'examples', 'docs', 'installers', 'LICENSE', 'README.md', 'ROADMAP.md', 'uninstall.bat', 'uninstall.ps1') {
+        $path = Join-Path $Folder $item
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop }
     }
 }
 
-Write-Host ""
-Write-Host "Installation directory: $InstallDir"
-Write-Host ""
-
-# Check if running as Administrator for system-wide or Program Files installation
-$isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if ($InstallDir -like "$env:ProgramFiles*" -and -not $isAdmin) {
-    Write-Host "[WARNING] Installation to Program Files requires Administrator privileges" -ForegroundColor Yellow
-    Write-Host "Please run this script as Administrator or choose a different location" -ForegroundColor Yellow
-    Write-Host ""
-    Read-Host "Press Enter to exit"
-    exit 1
-}
-
-# Create installation directory
-if (-not (Test-Path $InstallDir)) {
+# Works on the raw registry value, so that entries such as %USERPROFILE%\bin stay as they are.
+function Set-ScrumPath([string]$Bin, [switch]$Remove) {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
     try {
-        New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-        Write-Host "[OK] Created installation directory" -ForegroundColor Green
-    } catch {
-        Write-Host "[ERROR] Failed to create installation directory: $_" -ForegroundColor Red
-        Read-Host "Press Enter to exit"
-        exit 1
+        $old = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+        $entries = @($old -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ne $Bin })
+        if (-not $Remove) { $entries = @($Bin) + $entries }
+        $new = $entries -join ';'
+        if ($new -ne $old) {
+            $key.SetValue('Path', $new, 'ExpandString')
+            [Environment]::SetEnvironmentVariable('SCRUM_INSTALLER', $null, 'User') # tells running programs about the change
+        }
+    } finally { $key.Close() }
+}
+
+function Get-ScrumSdk([string]$Version, [string]$Temp) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $releases = if ($env:SCRUM_RELEASES_URL) { $env:SCRUM_RELEASES_URL } else { 'https://github.com/janvanwassenhove/scrum/releases' }
+    $base = if ($Version -eq 'latest') { "$releases/latest/download" } else { "$releases/download/v$($Version.TrimStart('v'))" }
+    try { Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile "$Temp\SHA256SUMS.txt" -UseBasicParsing }
+    catch { throw "SCRUM IMPEDIMENT: cannot download SCRUM $Version from $base (this installer needs version 2.1.0 or newer). $_" }
+
+    $sums = @{}
+    Get-Content "$Temp\SHA256SUMS.txt" | ForEach-Object { $hash, $name = $_ -split '[ *]+', 2; if ($name) { $sums[$name.Trim()] = $hash } }
+    $file = 'scrum-windows-x64.zip' # also runs on Windows for ARM
+    if (-not [Environment]::Is64BitOperatingSystem -or -not $sums[$file]) { $file = 'scrum-portable.zip' }
+
+    Write-Host "Downloading $file..."
+    Invoke-WebRequest "$base/$file" -OutFile "$Temp\$file" -UseBasicParsing
+    if (-not $sums[$file] -or (Get-FileHash "$Temp\$file" -Algorithm SHA256).Hash -ne $sums[$file]) {
+        throw 'SCRUM IMPEDIMENT: the download is damaged (checksum mismatch). Nothing was changed.'
     }
-} else {
-    Write-Host "[INFO] Installation directory already exists" -ForegroundColor Yellow
-}
-Write-Host ""
-
-# Copy SDK files
-Write-Host "Copying SDK files..." -ForegroundColor Cyan
-try {
-    # Create directories first
-    $null = New-Item -ItemType Directory -Path "$InstallDir\bin" -Force
-    $null = New-Item -ItemType Directory -Path "$InstallDir\lib" -Force
-    $null = New-Item -ItemType Directory -Path "$InstallDir\examples" -Force
-    $null = New-Item -ItemType Directory -Path "$InstallDir\docs" -Force
-    
-    # Copy files
-    Copy-Item -Path "$SdkRoot\bin\*" -Destination "$InstallDir\bin\" -Recurse -Force
-    Copy-Item -Path "$SdkRoot\lib\*" -Destination "$InstallDir\lib\" -Recurse -Force
-    Copy-Item -Path "$SdkRoot\examples\*" -Destination "$InstallDir\examples\" -Recurse -Force
-    Copy-Item -Path "$SdkRoot\docs\*" -Destination "$InstallDir\docs\" -Recurse -Force
-    Copy-Item -Path "$SdkRoot\LICENSE" -Destination "$InstallDir\" -Force
-    Copy-Item -Path "$SdkRoot\README.md" -Destination "$InstallDir\" -Force
-    Write-Host "[OK] SDK files copied" -ForegroundColor Green
-} catch {
-    Write-Host "[ERROR] Failed to copy SDK files: $_" -ForegroundColor Red
-    Read-Host "Press Enter to exit"
-    exit 1
-}
-Write-Host ""
-
-# Determine environment variable scope
-$envScope = if ($SystemWide -or $isAdmin) { "Machine" } else { "User" }
-Write-Host "Setting environment variables (Scope: $envScope)..." -ForegroundColor Cyan
-
-# Set SCRUM_HOME environment variable
-try {
-    [Environment]::SetEnvironmentVariable("SCRUM_HOME", $InstallDir, $envScope)
-    Write-Host "[OK] SCRUM_HOME set to: $InstallDir" -ForegroundColor Green
-} catch {
-    Write-Host "[WARNING] Failed to set SCRUM_HOME: $_" -ForegroundColor Yellow
+    Expand-Archive "$Temp\$file" "$Temp\sdk"
+    (Get-ChildItem "$Temp\sdk" -Directory | Select-Object -First 1).FullName
 }
 
-# Add to PATH
-$binPath = "$InstallDir\bin"
-$currentPath = [Environment]::GetEnvironmentVariable("Path", $envScope)
+function Install-Scrum([string]$Dir, [string]$Version, [bool]$NoPath, [bool]$Uninstall, [string]$ScriptFolder) {
+    $ErrorActionPreference = 'Stop'
+    $ProgressPreference = 'SilentlyContinue' # the progress bar makes downloads very slow in PowerShell 5.1
+    $Dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Dir).TrimEnd('\')
 
-if ($currentPath -notlike "*$binPath*") {
+    if ($Uninstall) {
+        if (-not (Test-Scrum $Dir)) { throw "SCRUM IMPEDIMENT: there is no SCRUM installation in $Dir. Use -Dir if it is somewhere else." }
+        Remove-ScrumFiles $Dir
+        if (Get-ChildItem -LiteralPath $Dir -Force) { Write-Host "Kept $Dir, because it contains other files." } else { Remove-Item -LiteralPath $Dir }
+        if (-not $NoPath) { Set-ScrumPath "$Dir\bin" -Remove }
+        Write-Host "SCRUM is removed. Your settings in $HOME\.scrum are kept."
+        return
+    }
+    if ((Test-Path -LiteralPath $Dir) -and (Get-ChildItem -LiteralPath $Dir -Force) -and -not (Test-Scrum $Dir)) {
+        throw "SCRUM IMPEDIMENT: $Dir is not empty and is not a SCRUM installation. Choose another folder with -Dir."
+    }
+
+    $temp = Join-Path ([IO.Path]::GetTempPath()) "scrum-$([Guid]::NewGuid())"
+    New-Item -ItemType Directory $temp | Out-Null
     try {
-        $newPath = "$currentPath;$binPath"
-        [Environment]::SetEnvironmentVariable("Path", $newPath, $envScope)
-        Write-Host "[OK] Added $binPath to PATH" -ForegroundColor Green
-    } catch {
-        Write-Host "[WARNING] Failed to add to PATH: $_" -ForegroundColor Yellow
-        Write-Host "You may need to add '$binPath' to your PATH manually" -ForegroundColor Yellow
+        $sdk = if ($ScriptFolder) { Split-Path -Parent $ScriptFolder }
+        if (-not $sdk -or -not (Test-Path "$sdk\lib\scrum.jar")) { $sdk = Get-ScrumSdk $Version $temp }
+
+        if (-not (Test-Path "$sdk\runtime")) {
+            $java = (cmd /c 'java -version 2>&1') -join ' '
+            if ($java -notmatch 'version "(\d+)' -or [int]$Matches[1] -lt 25) {
+                throw 'SCRUM IMPEDIMENT: this package has no Java inside. Install Java 25 or newer first: https://adoptium.net'
+            }
+        }
+        $started = & "$sdk\bin\scrum.bat" --version
+        if ($LASTEXITCODE -ne 0) { throw 'SCRUM IMPEDIMENT: SCRUM does not start on this computer. Nothing was changed.' }
+
+        if ($sdk -ne $Dir) {
+            try { Remove-ScrumFiles $Dir } catch { throw "SCRUM IMPEDIMENT: cannot replace the old version. Close running SCRUM programs and try again. $_" }
+            New-Item -ItemType Directory $Dir -Force | Out-Null
+            Copy-Item "$sdk\*" $Dir -Recurse -Force
+        }
+    } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
+
+    if (-not $NoPath) {
+        Set-ScrumPath "$Dir\bin"
+        $env:Path = "$Dir\bin;$env:Path"
     }
-} else {
-    Write-Host "[OK] Already in PATH" -ForegroundColor Green
-}
-Write-Host ""
-
-# Create uninstall script
-Write-Host "Creating uninstall script..." -ForegroundColor Cyan
-$uninstallScript = @"
-# SCRUM Programming Language SDK Uninstaller
-Write-Host "Uninstalling SCRUM Programming Language SDK..." -ForegroundColor Cyan
-Write-Host ""
-
-# Remove installation directory
-if (Test-Path "$InstallDir") {
-    Remove-Item -Path "$InstallDir" -Recurse -Force
-    Write-Host "[OK] Removed installation directory" -ForegroundColor Green
-} else {
-    Write-Host "[WARNING] Installation directory not found" -ForegroundColor Yellow
+    Write-Host ''
+    Write-Host $started[0] -ForegroundColor Green
+    Write-Host "Installed in $Dir"
+    Write-Host "Try it:  scrum `"$Dir\examples\HelloWorld.scrum`""
+    if (-not $NoPath) { Write-Host 'Terminals that are already open need a restart to find the scrum command.' }
 }
 
-# Remove SCRUM_HOME environment variable
-try {
-    [Environment]::SetEnvironmentVariable("SCRUM_HOME", `$null, "$envScope")
-    Write-Host "[OK] Removed SCRUM_HOME environment variable" -ForegroundColor Green
-} catch {
-    Write-Host "[WARNING] Failed to remove SCRUM_HOME: `$_" -ForegroundColor Yellow
-}
-
-# Remove from PATH
-`$currentPath = [Environment]::GetEnvironmentVariable("Path", "$envScope")
-`$newPath = `$currentPath -replace "[;]?$([regex]::Escape("$binPath"))[;]?", ""
-try {
-    [Environment]::SetEnvironmentVariable("Path", `$newPath, "$envScope")
-    Write-Host "[OK] Removed from PATH" -ForegroundColor Green
-} catch {
-    Write-Host "[WARNING] Failed to remove from PATH: `$_" -ForegroundColor Yellow
-}
-
-Write-Host ""
-Write-Host "[INFO] Uninstallation complete. Please restart your terminal." -ForegroundColor Cyan
-Write-Host ""
-Read-Host "Press Enter to exit"
-"@
-
-Set-Content -Path "$InstallDir\uninstall.ps1" -Value $uninstallScript
-Write-Host "[OK] Uninstall script created" -ForegroundColor Green
-Write-Host ""
-
-# Installation complete
-Write-Host "================================================================" -ForegroundColor Green
-Write-Host "  Installation Complete!" -ForegroundColor Green
-Write-Host "================================================================" -ForegroundColor Green
-Write-Host ""
-Write-Host "SCRUM has been installed to: $InstallDir"
-Write-Host ""
-Write-Host "IMPORTANT: Please restart your terminal or PowerShell session" -ForegroundColor Yellow
-Write-Host "           for the PATH changes to take effect." -ForegroundColor Yellow
-Write-Host ""
-Write-Host "You can now run SCRUM programs with:"
-Write-Host "  scrum examples\HelloWorld.scrum" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "To check the installation:"
-Write-Host "  scrum --version" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "To uninstall, run:"
-Write-Host "  $InstallDir\uninstall.ps1" -ForegroundColor Cyan
-Write-Host ""
-Read-Host "Press Enter to exit"
+Install-Scrum $Dir $Version $NoPath $Uninstall $PSScriptRoot

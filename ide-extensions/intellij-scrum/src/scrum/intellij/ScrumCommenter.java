@@ -11,19 +11,19 @@ public class ScrumCommenter implements Commenter {
     @Nullable
     @Override
     public String getLineCommentPrefix() {
-        return "-- ";
+        return "#REVIEW ";
     }
 
     @Nullable
     @Override
     public String getBlockCommentPrefix() {
-        return "--[[ ";
+        return null;
     }
 
     @Nullable
     @Override
     public String getBlockCommentSuffix() {
-        return " ]]";
+        return null;
     }
 
     @Nullable

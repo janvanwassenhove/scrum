@@ -9,7 +9,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @Getter
 public enum Operator {
-    Not("NOT", NotOperator.class, 7),
+    Not("!", NotOperator.class, 7),
     ClassInstance("NEW", ClassInstanceOperator.class, 7),
     ClassProperty("::", ClassPropertyOperator.class, 7),
 
@@ -21,7 +21,7 @@ public enum Operator {
     Addition("+", AdditionOperator.class, 5),
     Subtraction("-", SubtractionOperator.class, 5),
     Equals("=", EqualsOperator.class, 4),
-    NotEquals("<>", NotEqualsOperator.class, 4),
+    NotEquals("!=", NotEqualsOperator.class, 4),
     LessThan("<", LessThanOperator.class, 4),
     LessThanOrEqualTo("<=", LessThanOrEqualToOperator.class, 4),
     GreaterThan(">", GreaterThanOperator.class, 4),

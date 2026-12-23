@@ -4,163 +4,145 @@ import scrum.exception.ImpedimentFormatter;
 import scrum.exception.ScrumRuntimeException;
 import scrum.exception.SyntaxException;
 import scrum.exception.TokenException;
+import scrum.preprocessor.IntentPreprocessorException;
+import scrum.preprocessor.llm.LLMProvider;
+import scrum.preprocessor.llm.Team;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Properties;
+import java.util.stream.Stream;
 
 public class Scrum {
 
-    // Version information
-    private static final String VERSION = "2.0.0";
-    private static final String BUILD_DATE = "2025-12-28";
-
     public static void main(String[] args) {
-        // Handle command line options
-        if (args.length > 0) {
-            String firstArg = args[0];
-            
-            // Version information
-            if (firstArg.equals("--version") || firstArg.equals("-v")) {
-                printVersion();
-                System.exit(0);
-            }
-            
-            // Help information
-            if (firstArg.equals("--help") || firstArg.equals("-h")) {
-                printHelp();
-                System.exit(0);
-            }
-            
-            // Debug mode
-            if (firstArg.equals("--debug") || firstArg.equals("-d")) {
-                if (args.length < 2) {
-                    System.err.println("Error: --debug requires a filename argument");
-                    printUsage();
-                    System.exit(1);
-                }
-                System.setProperty("scrum.debug", "true");
-                executeFile(args[1]);
-                return;
-            }
-            
-            // Validate syntax only (no execution)
-            if (firstArg.equals("--validate") || firstArg.equals("--syntax-check") || firstArg.equals("-c")) {
-                if (args.length < 2) {
-                    System.err.println("Error: --validate requires a filename argument");
-                    printUsage();
-                    System.exit(1);
-                }
-                validateSyntaxOnly(args[1]);
-                return;
-            }
-            
-            // Show examples
-            if (firstArg.equals("--examples")) {
-                showExamples();
-                System.exit(0);
-            }
-        }
-
         if (args.length == 0) {
             printUsage();
             System.exit(1);
         }
-
-        // Execute file
-        executeFile(args[0]);
-    }
-    
-    /**
-     * Print usage information
-     */
-    private static void printUsage() {
-        System.out.println("Usage: scrum [OPTIONS] <filename>");
-        System.out.println("");
-        System.out.println("OPTIONS:");
-        System.out.println("  -v, --version       Display version information");
-        System.out.println("  -h, --help          Display this help message");
-        System.out.println("  -d, --debug         Enable debug mode with detailed error traces");
-        System.out.println("  -c, --validate      Validate syntax only (no execution)");
-        System.out.println("      --syntax-check  Alias for --validate");
-        System.out.println("      --examples      Show available examples and sample code");
-        System.out.println("");
-        System.out.println("EXAMPLES:");
-        System.out.println("  scrum hello.scrum           Execute a SCRUM program");
-        System.out.println("  scrum --debug app.scrum     Execute with detailed debugging");
-        System.out.println("  scrum --validate test.scrum Check syntax without running");
-        System.out.println("  scrum --examples            View sample code and examples");
-    }
-    
-    /**
-     * Print detailed help information
-     */
-    private static void printHelp() {
-        System.out.println("╔════════════════════════════════════════════════════════════════╗");
-        System.out.println("║  SCRUM Programming Language - Help                            ║");
-        System.out.println("╚════════════════════════════════════════════════════════════════╝");
-        System.out.println();
-        printUsage();
-        System.out.println();
-        System.out.println("SCRUM is an AI-powered programming language featuring:");
-        System.out.println("• Business-friendly syntax with natural language constructs");
-        System.out.println("• Revolutionary #INTENT for AI-powered natural language programming");
-        System.out.println("• Scrum methodology integration (Stories, Epics, Impediments)");
-        System.out.println("• Multiple LLM provider support (OpenAI, Claude, Groq, Ollama, etc.)");
-        System.out.println();
-        System.out.println("For more information:");
-        System.out.println("• Documentation: https://github.com/janvanwassenhove/scrum/docs");
-        System.out.println("• Examples: Run 'scrum --examples' or check examples/ directory");
-        System.out.println("• Issues: https://github.com/janvanwassenhove/scrum/issues");
-    }
-    
-    /**
-     * Show available examples and sample code
-     */
-    private static void showExamples() {
-        System.out.println("╔════════════════════════════════════════════════════════════════╗");
-        System.out.println("║  SCRUM Programming Language - Examples                        ║");
-        System.out.println("╚════════════════════════════════════════════════════════════════╝");
-        System.out.println();
-        
-        String scrumHome = System.getenv("SCRUM_HOME");
-        if (scrumHome != null) {
-            System.out.println("Example files are located in: " + scrumHome + "\\examples\\");
-        } else {
-            System.out.println("Example files are typically located in: [SCRUM_HOME]\\examples\\");
+        switch (args[0]) {
+            case "--version", "-v" -> printVersion();
+            case "--help", "-h" -> printHelp();
+            case "--examples" -> showExamples();
+            case "--team", "-t" -> showTeam();
+            case "--debug", "-d" -> {
+                System.setProperty("scrum.debug", "true");
+                executeFile(fileArgument(args));
+            }
+            case "--validate", "--syntax-check", "-c" -> validateSyntaxOnly(fileArgument(args));
+            case "--refine", "-r" -> refine(fileArgument(args));
+            default -> {
+                if (args[0].startsWith("-")) {
+                    System.err.println("Error: unknown option " + args[0]);
+                    printUsage();
+                    System.exit(1);
+                }
+                executeFile(args[0]);
+            }
         }
-        System.out.println();
-        
-        System.out.println("Available Examples:");
-        System.out.println("• HelloWorld.scrum           - Basic SCRUM syntax and structure");
-        System.out.println("• ApiExample.scrum           - REST API integration examples");
-        System.out.println("• IntentComputeBirthYear.scrum - AI-powered #INTENT example");
-        System.out.println("• AgeCalculatorApi.scrum     - Combining APIs with business logic");
-        System.out.println("• SearchBacklog.scrum        - Scrum methodology integration");
-        System.out.println("• OddOrNot.scrum            - Conditional logic and expressions");
-        System.out.println("• TextInput.scrum           - User input and interaction");
-        System.out.println();
-        
-        System.out.println("Simple Hello World Example:");
-        System.out.println("```scrum");
-        System.out.println("story \"Display Welcome Message\" {");
-        System.out.println("    print(\"Hello from SCRUM! 👋\");");
-        System.out.println("    print(\"Welcome to AI-powered programming!\");");
-        System.out.println("}");
-        System.out.println("```");
-        System.out.println();
-        
-        System.out.println("AI-Powered #INTENT Example:");
-        System.out.println("```scrum");
-        System.out.println("story \"Calculate User Age\" {");
-        System.out.println("    #INTENT \"Calculate the age of a person born in 1990\"");
-        System.out.println("    print(result);");
-        System.out.println("}");
-        System.out.println("```");
-        System.out.println();
-        
-        System.out.println("Run an example: scrum [example-file.scrum]");
     }
-    
+
+    private static String fileArgument(String[] args) {
+        if (args.length < 2) {
+            System.err.println("Error: " + args[0] + " requires a filename argument");
+            printUsage();
+            System.exit(1);
+        }
+        return args[1];
+    }
+
+    private static void printUsage() {
+        System.out.println("""
+                Usage: scrum [OPTION] <filename>
+
+                  scrum app.scrum               Run a program
+                  scrum --validate app.scrum    Check the syntax without running            (-c)
+                  scrum --refine app.scrum      Print the program with each #INTENT
+                                                replaced by generated code                  (-r)
+                  scrum --debug app.scrum       Run with full stack traces on errors        (-d)
+
+                  scrum --team                  Show the AI providers and who is available  (-t)
+                  scrum --examples              Show the example programs
+                  scrum --version               Show version information                    (-v)
+                  scrum --help                  Show this help                              (-h)""");
+    }
+
+    private static void printHelp() {
+        System.out.println("SCRUM Programming Language\n");
+        printUsage();
+        System.out.println("""
+
+                Choose who writes the code for an #INTENT with SCRUM_TEAM, for example:
+                  SCRUM_TEAM=claude,ollama      ask Claude first, then a local model
+
+                Documentation: https://github.com/janvanwassenhove/scrum/tree/master/docs
+                Issues:        https://github.com/janvanwassenhove/scrum/issues""");
+    }
+
+    private static void showTeam() {
+        try {
+            Team team = new Team();
+            System.out.println("The SCRUM team (AI providers for #INTENT)\n");
+            for (String name : team.memberNames()) {
+                LLMProvider provider = team.provider(name);
+                System.out.printf("  %-45s %s%n", provider.getProviderName(), provider.impediment().orElse("READY"));
+            }
+            System.out.println("\nAsked for an #INTENT, in this order:");
+            List<LLMProvider> order = team.assemble(null);
+            for (LLMProvider provider : order) {
+                System.out.printf("  %-45s %s%n", provider.getProviderName(), provider.impediment().orElse("READY"));
+            }
+            System.out.println("\nChange the order with " + Team.TEAM_ENV + "=name,name or in " + team.getUserFile());
+        } catch (IllegalArgumentException ex) {
+            printIntentImpediment(ex);
+            System.exit(1);
+        }
+    }
+
+    private static void refine(String filename) {
+        try {
+            System.out.print(new ScrumLanguage().refine(Path.of(filename)));
+        } catch (Exception ex) {
+            printIntentImpediment(ex);
+            System.exit(1);
+        }
+    }
+
+    private static void showExamples() {
+        String home = System.getenv("SCRUM_HOME");
+        Path folder = Path.of(home == null ? "." : home, "examples");
+        if (!Files.isDirectory(folder)) {
+            System.out.println("Examples: https://github.com/janvanwassenhove/scrum/tree/master/development/examples");
+            return;
+        }
+        System.out.println("Example programs in " + folder.toAbsolutePath().normalize() + "\n");
+        try (Stream<Path> files = Files.list(folder)) {
+            files.map(file -> file.getFileName().toString()).filter(name -> name.endsWith(".scrum")).sorted()
+                    .forEach(name -> System.out.println("  " + name));
+        } catch (IOException ex) {
+            System.err.println("Cannot read " + folder);
+        }
+        System.out.println("\nRun one:  scrum \"" + folder.toAbsolutePath().normalize().resolve("HelloWorld.scrum") + "\"");
+    }
+
+    private static void printIntentImpediment(Exception ex) {
+        System.err.println("""
+
+                ╔════════════════════════════════════════════════════════════════╗
+                ║  SCRUM IMPEDIMENT - INTENT COULD NOT BE REFINED                ║
+                ╚════════════════════════════════════════════════════════════════╝
+                """);
+        System.err.println(ex instanceof java.nio.file.NoSuchFileException
+                ? "File not found: " + ex.getMessage() : ex.getMessage());
+        System.err.println("\nIMPEDIMENT CODE: SCRUM-REFINEMENT-INTENT-001");
+        if (System.getProperty("scrum.debug") != null) {
+            ex.printStackTrace();
+        }
+    }
+
     /**
      * Execute a SCRUM file
      */
@@ -198,6 +180,10 @@ public class Scrum {
             }
             System.exit(1);
         } catch (Exception ex) {
+            if (ex instanceof IntentPreprocessorException) {
+                printIntentImpediment(ex);
+                System.exit(1);
+            }
             // Wrap unexpected exceptions
             System.err.println("\n╔════════════════════════════════════════════════════════════════╗");
             System.err.println("║  SCRUM IMPEDIMENT – UNEXPECTED TECHNICAL BLOCKER               ║");
@@ -216,68 +202,38 @@ public class Scrum {
     }
     
     /**
-     * Validate syntax only without execution
+     * Validate syntax only, without execution and without asking an AI provider.
      */
     private static void validateSyntaxOnly(String filename) {
         try {
-            String source = java.nio.file.Files.readString(Path.of(filename));
-            String fileName = Path.of(filename).getFileName().toString();
-            
-            // Initialize execution context for syntax checking
-            scrum.context.ExecutionContext.initialize(fileName, source);
-            
-            // Parse tokens and statements for syntax validation
-            scrum.LexicalParser lexicalParser = new scrum.LexicalParser(source);
-            List<scrum.token.Token> tokens = lexicalParser.parse();
-            
-            scrum.context.definition.DefinitionContext.pushScope(scrum.context.definition.DefinitionContext.newScope());
-            scrum.statement.CompositeStatement statement = new scrum.statement.CompositeStatement();
-            scrum.StatementParser.parse(tokens, statement);
-            
-            System.out.println("✅ Syntax validation successful for: " + filename);
-            System.out.println("   No syntax errors found. The file is ready for execution.");
-            
+            new ScrumLanguage().validate(Path.of(filename));
+            System.out.println("BACKLOG ITEM READY: no syntax errors in " + filename);
         } catch (SyntaxException ex) {
-            System.err.println("❌ Syntax validation failed:");
             System.err.println(ImpedimentFormatter.formatSyntaxImpediment(ex));
             System.exit(1);
         } catch (TokenException ex) {
-            System.err.println("❌ Token validation failed:");
             System.err.println(ImpedimentFormatter.formatTokenImpediment(ex));
             System.exit(1);
         } catch (Exception ex) {
-            System.err.println("❌ Validation error: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
-            if (System.getProperty("scrum.debug") != null) {
-                ex.printStackTrace();
-            }
+            System.err.println("Validation error: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
             System.exit(1);
         }
     }
 
-    /**
-     * Print version and environment information
-     */
     private static void printVersion() {
-        System.out.println("╔════════════════════════════════════════════════════════════════╗");
-        System.out.println("║  SCRUM Programming Language                                    ║");
-        System.out.println("╚════════════════════════════════════════════════════════════════╝");
-        System.out.println();
-        System.out.println("Version:        " + VERSION);
-        System.out.println("Build Date:     " + BUILD_DATE);
-        System.out.println();
-        System.out.println("Java Version:   " + System.getProperty("java.version"));
-        System.out.println("Java Vendor:    " + System.getProperty("java.vendor"));
-        System.out.println("Java Home:      " + System.getProperty("java.home"));
-        System.out.println();
-        
-        String scrumHome = System.getenv("SCRUM_HOME");
-        if (scrumHome != null) {
-            System.out.println("SCRUM_HOME:     " + scrumHome);
-        } else {
-            System.out.println("SCRUM_HOME:     (not set)");
+        Properties build = new Properties();
+        try (InputStream in = Scrum.class.getResourceAsStream("/scrum/version.properties")) {
+            build.load(in);
+        } catch (IOException ex) {
+            // Not worth failing over: the version shows up as unknown.
         }
+        System.out.println("SCRUM Programming Language " + build.getProperty("version", "(unknown version)"));
         System.out.println();
-        System.out.println("Copyright (c) 2023-2025 Jan Van Wassenhove");
-        System.out.println("License: See LICENSE file in distribution");
+        System.out.println("Built:       " + build.getProperty("built", "unknown"));
+        System.out.println("Java:        " + System.getProperty("java.version") + " (" + System.getProperty("java.vendor") + ")");
+        System.out.println("Java home:   " + System.getProperty("java.home"));
+        System.out.println("SCRUM home:  " + (System.getenv("SCRUM_HOME") == null ? "(not set)" : System.getenv("SCRUM_HOME")));
+        System.out.println();
+        System.out.println("Copyright (c) 2023-2026 Jan Van Wassenhove");
     }
 }

@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Java ${{ matrix.java }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The baseline (pom.xml) and the newest release. java-watch.yml tells when this list is out of date.
+        java: ['25', '27']
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - run: mvn -B verify
+      - name: Bundle, install and run
+        if: matrix.java == '25'
+        shell: bash
+        run: |
+          case $RUNNER_OS in
+            Windows)
+              packaging/bundle.sh windows-x64
+              powershell -NoProfile -ExecutionPolicy Bypass -File target/bundle/scrum-*/installers/install.ps1 -Dir "$RUNNER_TEMP/scrum" -NoPath
+              "$RUNNER_TEMP/scrum/bin/scrum.bat" development/examples/HelloWorld.scrum ;;
+            *)
+              packaging/bundle.sh linux-x64
+              target/bundle/scrum-*/installers/install.sh
+              ~/.local/bin/scrum development/examples/HelloWorld.scrum ;;
+          esac

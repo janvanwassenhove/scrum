@@ -22,7 +22,7 @@ EPIC "nameOfTheEpic"
     
         ... code logic ...
         
-    END OF USER STORY  
+    END OF STORY
 END OF EPIC
 ```
 
@@ -52,10 +52,14 @@ firstNumber IS 1
 Arrays in SCRUM are called BACKLOGS:
 
 ```SCRUM
-BACKLOG = { <value1>, <value2>, ... }
-example_backlog = { 1, 2, "three"}
-empty_backlog = {}
+example_backlog IS { 1, 2, "three" }
+empty_backlog IS {}
+SAY example_backlog{0}
+example_backlog{0} IS 5
+example_backlog ADDING 4
 ```
+
+The first item has number 0.
 
 ## Operators
 
@@ -100,8 +104,11 @@ SAY something
 
 #### Retrieve Input from Console
 ```SCRUM
-ASK something
+SAY "What is your name?"
+ASK name
 ```
+
+`ASK` takes the name of a variable. The answer is stored in it.
 
 ## Control Structures
 
@@ -127,6 +134,26 @@ Example of iteration statement:
 I WANT TO ITERATE i FOR RANGE 0 TILL listLength 
     ... do something with i ...
 END OF ITERATION
+```
+
+The end of the range is not included.
+
+## Intents
+
+`#INTENT` holds a description in plain language. An AI provider replaces it with statements before the program runs. It
+can be used wherever a statement can. See [Getting started with #INTENT](GETTING-STARTED-INTENTS.md).
+
+```SCRUM
+#INTENT
+Ask for a name and greet that person.
+#END INTENT
+```
+
+`#TEAM` lists the providers this program prefers, in order. The first `#TEAM` line counts, and `SCRUM_TEAM` on the
+computer that runs the program wins. See [The SCRUM team](LLM-CONFIGURATION.md).
+
+```SCRUM
+#TEAM claude, ollama
 ```
 
 ## Comments
