@@ -5,115 +5,49 @@ import scrum.context.ExecutionContext;
 import scrum.context.MemoryContext;
 import scrum.context.definition.DefinitionContext;
 import scrum.preprocessor.IntentPreprocessor;
-import scrum.preprocessor.IntentPreprocessorException;
 import scrum.statement.CompositeStatement;
-import scrum.token.Token;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 public class ScrumLanguage {
 
     @SneakyThrows
     public void execute(Path path) {
-        String source = Files.readString(path);
-        String fileName = path.getFileName().toString();
-        
-        // Initialize execution context
-        ExecutionContext.initialize(fileName, source);
-        
-        try {
-            LexicalParser lexicalParser = new LexicalParser(source);
-            List<Token> tokens = lexicalParser.parse();
+        // From here on the program contains no AI: every #INTENT has become ordinary SCRUM code.
+        String source = IntentPreprocessor.refineWithConfiguredTeam(Files.readString(path));
 
-            DefinitionContext.pushScope(DefinitionContext.newScope());
-            MemoryContext.pushScope(MemoryContext.newScope());
-            try {
-                CompositeStatement statement = new CompositeStatement();
-                StatementParser.parse(tokens, statement);
-                
-                // Preprocess intent blocks before execution
-                preprocessIntents(statement);
-                
-                statement.execute();
-            } finally {
-                DefinitionContext.endScope();
-                MemoryContext.endScope();
-            }
+        ExecutionContext.initialize(path.getFileName().toString(), source);
+        DefinitionContext.pushScope(DefinitionContext.newScope());
+        MemoryContext.pushScope(MemoryContext.newScope());
+        try {
+            CompositeStatement statement = new CompositeStatement();
+            StatementParser.parse(new LexicalParser(source).parse(), statement);
+            statement.execute();
         } finally {
+            DefinitionContext.endScope();
+            MemoryContext.endScope();
             ExecutionContext.clear();
         }
     }
-    
-    /**
-     * Preprocess intent blocks in the parsed AST.
-     * Transforms natural language intents into executable SCRUM code using LLM.
-     */
-    private void preprocessIntents(CompositeStatement statement) throws IntentPreprocessorException {
-        // Check if there are any intent blocks in statements OR in function definitions
-        boolean hasIntents = containsIntentBlocks(statement) || containsIntentBlocksInDefinitions();
-        
-        if (!hasIntents) {
-            // No intent blocks, skip preprocessing entirely
-            return;
-        }
-        
-        // Intent blocks found - initialize preprocessor and LLM
-        IntentPreprocessor preprocessor = new IntentPreprocessor();
-        
-        // Check if LLM is available
-        if (!preprocessor.isLLMAvailable()) {
-            throw new IntentPreprocessorException(
-                "Intent blocks found but LLM is not available.\n" +
-                "Either:\n" +
-                "  1. Set SCRUM_API_KEY for OpenAI/Groq/Cerebras/Together.ai, or\n" +
-                "  2. Start Ollama with: ollama pull llama3.2\n" +
-                "See docs/LLM-CONFIGURATION.md for details."
-            );
-        }
-        
-        // Process all intent blocks in statements
-        preprocessor.processIntents(statement);
-        
-        // Process intent blocks in function definitions (USER STORYs)
-        preprocessFunctionDefinitions(preprocessor);
-    }
-    
-    /**
-     * Check if any function definitions contain intent blocks.
-     */
-    private boolean containsIntentBlocksInDefinitions() {
-        var allFunctions = scrum.context.definition.DefinitionContext.getScope().getAllFunctionsRecursive();
-        for (var func : allFunctions) {
-            if (containsIntentBlocks(func.getStatement())) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    /**
-     * Preprocess intent blocks in all function definitions.
-     */
-    private void preprocessFunctionDefinitions(IntentPreprocessor preprocessor) throws IntentPreprocessorException {
-        for (scrum.context.definition.FunctionDefinition func : scrum.context.definition.DefinitionContext.getScope().getAllFunctionsRecursive()) {
-            preprocessor.processIntents(func.getStatement());
+
+    /** Check the syntax of a program without running it or asking an AI provider. */
+    @SneakyThrows
+    public void validate(Path path) {
+        String source = Files.readString(path);
+        ExecutionContext.initialize(path.getFileName().toString(), source);
+        DefinitionContext.pushScope(DefinitionContext.newScope());
+        try {
+            StatementParser.parseProgram(new LexicalParser(source).parse(), new CompositeStatement());
+        } finally {
+            DefinitionContext.endScope();
+            ExecutionContext.clear();
         }
     }
-    
-    /**
-     * Check if the statement tree contains any IntentBlockStatement nodes.
-     */
-    private boolean containsIntentBlocks(CompositeStatement statement) {
-        return statement.getStatements2Execute().stream()
-            .anyMatch(stmt -> {
-                if (stmt instanceof scrum.statement.IntentBlockStatement) {
-                    return true;
-                } else if (stmt instanceof CompositeStatement) {
-                    return containsIntentBlocks((CompositeStatement) stmt);
-                }
-                return false;
-            });
+
+    /** The program with every #INTENT replaced by generated SCRUM code. */
+    @SneakyThrows
+    public String refine(Path path) {
+        return IntentPreprocessor.refineWithConfiguredTeam(Files.readString(path));
     }
 }

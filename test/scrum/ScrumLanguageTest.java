@@ -1,19 +1,19 @@
 package scrum;
 
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
+import scrum.exception.SyntaxException;
 
 import java.io.*;
-import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.Duration;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -44,7 +44,6 @@ class ScrumLanguageTest {
     
     // Intent examples
     public static final String INTENT_COMPUTE_BIRTH_YEAR_SCRUM = BASE_PATH + "IntentComputeBirthYear.scrum";
-    public static final String INTENT_BIRTH_YEAR_API_SCRUM = BASE_PATH + "IntentBirthYearApi.scrum";
 
     /**
      * Hello World example, will simply print out 'Hello world!' to the console.
@@ -209,9 +208,14 @@ class ScrumLanguageTest {
             lang.execute(path);
 
             String output = baos.toString();
-            assertEquals(true, output.contains("Life Stage: \r\n" + expectedLifeStage),
+            assertEquals(true, normalize(output).contains("Life Stage: \n" + expectedLifeStage),
                     "Expected life stage '" + expectedLifeStage + "' but got output: " + output);
         }
+    }
+
+    /** SAY uses the line ending of the operating system. */
+    private static String normalize(String text) {
+        return text.replace("\r\n", "\n");
     }
 
     private void runScrumCodeWithInput(String scrumCodeFile, String input, String output) throws URISyntaxException, IOException {
@@ -227,7 +231,7 @@ class ScrumLanguageTest {
             ScrumLanguage lang = new ScrumLanguage();
             lang.execute(path);
 
-            assertEquals(output, baos.toString());
+            assertEquals(normalize(output), normalize(baos.toString()));
         }
     }
 
@@ -241,82 +245,93 @@ class ScrumLanguageTest {
             ScrumLanguage lang = new ScrumLanguage();
             lang.execute(path);
 
-            assertEquals(output, baos.toString());
+            assertEquals(normalize(output), normalize(baos.toString()));
         }
     }
-    
-    /**
-     * Check if Ollama is available at localhost:11434
-     */
-    private boolean isOllamaAvailable() {
-        try {
-            HttpClient client = HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(2))
-                    .build();
-            
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("http://localhost:11434/api/tags"))
-                    .timeout(Duration.ofSeconds(2))
-                    .GET()
-                    .build();
-            
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            return response.statusCode() == 200;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-    
-    /**
-     * Test intent-based code generation with Ollama (runs only if Ollama is available)
-     */
+
+    /** Documented operators that used to crash or do nothing. */
     @Test
-    void intentComputeBirthYearTest() throws Exception {
-        assumeTrue(isOllamaAvailable(), "Ollama is not available at localhost:11434. Skipping intent test.");
-        
-        Path path = Paths.get(INTENT_COMPUTE_BIRTH_YEAR_SCRUM);
-        
-        // This test validates that the intent block is processed without errors
-        // The actual output will depend on the LLM's code generation
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
-             PrintStream out = new PrintStream(baos)) {
-            System.setOut(out);
-            
-            ScrumLanguage lang = new ScrumLanguage();
-            
-            // Should execute without throwing exceptions
-            // The LLM will generate code that asks for user input, so we need to provide it
-            // For this test, we'll just verify it compiles and preprocesses successfully
-            try (InputStream in = new ByteArrayInputStream("30\n".getBytes())) {
-                System.setIn(in);
-                lang.execute(path);
-                
-                String output = baos.toString();
-                // Output should contain something (the generated code should produce output)
-                assertTrue(output.length() > 0, "Intent-generated code should produce output");
+    void notEqualsNotAndAddingTest(@TempDir Path folder) throws Exception {
+        Path program = folder.resolve("Operators.scrum");
+        Files.writeString(program, """
+                a IS 1
+                IF a != 2
+                    SAY "not equal"
+                END IF
+                IF !false
+                    SAY "not"
+                END IF
+                items IS { 1 }
+                items ADDING 2
+                SAY items
+                """);
+        runScrumCodeWithoutInput(program.toString(), "not equal\nnot\n[1, 2]\n");
+    }
+
+    @Test
+    void teamLineIsAComment(@TempDir Path folder) throws Exception {
+        Path program = folder.resolve("Team.scrum");
+        Files.writeString(program, "#TEAM claude, ollama\nSAY \"no AI needed\"\n");
+        runScrumCodeWithoutInput(program.toString(), "no AI needed\n");
+    }
+
+    @Test
+    void unknownOperatorIsASyntaxError(@TempDir Path folder) throws Exception {
+        Path program = folder.resolve("Unknown.scrum");
+        Files.writeString(program, "SAY 1 == 1\n");
+        assertThrows(SyntaxException.class, () -> new ScrumLanguage().execute(program));
+    }
+
+    @Test
+    void validateFindsWhatExecutionSilentlySkips(@TempDir Path folder) throws Exception {
+        Path program = folder.resolve("Trailing.scrum");
+        Files.writeString(program, "SAY 1\n\"left over\"\nSAY 2\n");
+        assertThrows(SyntaxException.class, () -> new ScrumLanguage().validate(program));
+    }
+
+    @Test
+    void allExamplesAreValid() throws Exception {
+        try (var files = Files.list(Path.of(BASE_PATH))) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".scrum")).toList()) {
+                assertDoesNotThrow(() -> new ScrumLanguage().validate(file), file.toString());
             }
         }
     }
-    
-    /**
-     * Test intent-based API definition with Ollama (runs only if Ollama is available)
-     */
+
+    /** Needs a running Ollama; asks a real model, so it only runs with SCRUM_LIVE_TESTS=true. */
     @Test
-    void intentBirthYearApiTest() throws Exception {
-        assumeTrue(isOllamaAvailable(), "Ollama is not available at localhost:11434. Skipping intent test.");
-        
-        Path path = Paths.get(INTENT_BIRTH_YEAR_API_SCRUM);
-        
+    @EnabledIfEnvironmentVariable(named = "SCRUM_LIVE_TESTS", matches = "true")
+    void intentWithRealModelTest() throws Exception {
+        try (InputStream in = new ByteArrayInputStream("30\n".getBytes());
+             ByteArrayOutputStream baos = new ByteArrayOutputStream();
+             PrintStream out = new PrintStream(baos)) {
+            System.setIn(in);
+            System.setOut(out);
+            new ScrumLanguage().execute(Paths.get(INTENT_COMPUTE_BIRTH_YEAR_SCRUM));
+            String birthYear = String.valueOf(java.time.LocalDate.now().getYear() - 30);
+            assertTrue(baos.toString().contains(birthYear), baos.toString());
+        }
+    }
+
+    /** A harder one: an existing variable, iteration, condition and total, with the intent inside an IF. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SCRUM_LIVE_TESTS", matches = "true")
+    void nestedIntentWithRealModelTest(@TempDir Path directory) throws Exception {
+        Path program = Files.writeString(directory.resolve("nested.scrum"), """
+                numbers IS { 4, 7, 10 }
+                IF numbers{0} = 4
+                    #INTENT
+                    The variable numbers is an existing backlog with 3 numbers.
+                    Go over it and say "even" or "odd" for each number. At the end, say the total of the numbers.
+                    #END INTENT
+                END IF
+                """);
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
              PrintStream out = new PrintStream(baos)) {
             System.setOut(out);
-            
-            ScrumLanguage lang = new ScrumLanguage();
-            lang.execute(path);
-            
+            new ScrumLanguage().execute(program);
             String output = baos.toString();
-            // API definition should produce some output
-            assertTrue(output.length() > 0, "Intent-generated API code should produce output");
+            assertTrue(output.contains("even") && output.contains("odd") && output.contains("21"), output);
         }
     }
 }

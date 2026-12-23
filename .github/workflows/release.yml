@@ -1,201 +1,89 @@
 name: Release SDK
 
+# Push a tag such as v2.1.0 to release (release.bat does that). Started by hand it only builds: a dry run.
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    tags: ['v*.*.*']
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version number (e.g., 1.3.0)'
-        required: true
-        type: string
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-release:
-    name: Build and Release SCRUM SDK
-    runs-on: ubuntu-latest
-    
+  bundle:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, platform: windows-x64 }
+          - { os: ubuntu-latest, platform: linux-x64 }
+          - { os: ubuntu-24.04-arm, platform: linux-arm64 }
+          - { os: macos-latest, platform: macos-arm64 }
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        
-      - name: Set up JDK 25 (try)
-        id: setup_java_25
-        uses: actions/setup-java@v4
-        continue-on-error: true
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
+          distribution: temurin
           java-version: '25'
-          distribution: 'temurin'
-          cache: 'maven'
-        
-      - name: Set up JDK 21 (fallback)
-        if: steps.setup_java_25.outcome != 'success'
-        id: setup_java_21
-        uses: actions/setup-java@v4
+          cache: maven
+      - name: Check that the tag matches pom.xml
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: grep -q "<version>${GITHUB_REF_NAME#v}</version>" pom.xml || { echo "::error::pom.xml does not have version ${GITHUB_REF_NAME#v}"; exit 1; }
+      - name: Build and test
+        run: mvn -B verify
+      - name: Add Java
+        shell: bash
+        run: packaging/bundle.sh ${{ matrix.platform }}
+      - name: Add the portable SDK, which needs Java on the computer
+        if: matrix.platform == 'linux-x64'
+        run: |
+          cp target/scrum-language-*-sdk.zip target/release/scrum-portable.zip
+          cp target/scrum-language-*-sdk.tar.gz target/release/scrum-portable.tar.gz
+          cp installers/install.sh installers/install.ps1 target/release/
+      - uses: actions/upload-artifact@v7
         with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: 'maven'
-      
-      - name: Determine version
-        id: version
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION=${GITHUB_REF#refs/tags/v}
-          fi
-          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-          echo "Building version: $VERSION"
-      
-      - name: Verify Java installation
-        run: |
-          echo "=== Java Installation Verification ==="
-          java -version
-          javac -version
-          echo "Maven Java version:"
-          mvn -version | grep "Java version"
-          
-          # Get actual Java version that was installed
-          ACTUAL_JAVA=$(java -version 2>&1 | head -1 | sed 's/.*"\(.*\)".*/\1/' | cut -d'.' -f1)
-          echo "Actual installed Java: $ACTUAL_JAVA"
-          
-          # Force Java 21 compilation if we don't have Java 25
-          if [ "$ACTUAL_JAVA" != "25" ]; then
-            echo "Java 25 not available, will force Java 21 compilation"
-            echo "FORCE_JAVA_21=true" >> $GITHUB_ENV
-          else
-            echo "Java 25 is available, using Java 25 compilation"
-            echo "FORCE_JAVA_21=false" >> $GITHUB_ENV
-          fi
-          echo "================================="
-      
-      - name: Update version in pom.xml
-        run: |
-          VERSION="${{ steps.version.outputs.VERSION }}"
-          mvn versions:set -DnewVersion=$VERSION -DgenerateBackupPoms=false
-      
-      - name: Update version in Scrum.java
-        run: |
-          VERSION="${{ steps.version.outputs.VERSION }}"
-          BUILD_DATE=$(date +%Y-%m-%d)
-          sed -i "s/private static final String VERSION = \".*\";/private static final String VERSION = \"$VERSION\";/" src/scrum/Scrum.java
-          sed -i "s/private static final String BUILD_DATE = \".*\";/private static final String BUILD_DATE = \"$BUILD_DATE\";/" src/scrum/Scrum.java
-      
-      - name: Build with Maven
-        run: |
-          if [ "$FORCE_JAVA_21" = "true" ]; then
-            echo "Forcing Java 21 compilation (actual Java version is not 25)"
-            mvn clean package -DskipTests \
-              -Dmaven.compiler.source=21 \
-              -Dmaven.compiler.target=21 \
-              -Dmaven.compiler.release=21
-          else
-            echo "Using Java 25 compilation"
-            mvn clean package -DskipTests
-          fi
-      
-      - name: Build SDK distributions
-        run: mvn assembly:single
-      
-      - name: List build artifacts
-        run: |
-          echo "=== Build artifacts ==="
-          ls -lh target/*.zip target/*.tar.gz || true
-      
-      - name: Generate release notes
-        id: release_notes
-        run: |
-          VERSION="${{ steps.version.outputs.VERSION }}"
-          cat > release_notes.md << EOF
-          # SCRUM v${VERSION}
-          
-          ## 📦 Installation
-          
-          ### Windows
-          1. Download \`scrum-${VERSION}-sdk.zip\`
-          2. Extract to a directory (e.g., \`C:\\scrum\`)
-          3. Run \`installers\\install.bat\` as Administrator
-          4. Restart your terminal
-          5. Verify: \`scrum --version\`
-          
-          ### Linux / macOS
-          1. Download \`scrum-${VERSION}-sdk.tar.gz\`
-          2. Extract: \`tar -xzf scrum-${VERSION}-sdk.tar.gz\`
-          3. Run: \`cd scrum-${VERSION} && sudo ./installers/install.sh\`
-          4. Restart your terminal or run: \`source ~/.bashrc\` (or \`~/.zshrc\`)
-          5. Verify: \`scrum --version\`
-          
-          ## 🚀 Quick Start
-          
-          \`\`\`bash
-          # Run example program
-          scrum examples/HelloWorld.scrum
-          
-          # Check version
-          scrum --version
-          \`\`\`
-          
-          ## 📚 Documentation
-          
-          - [Language Reference](https://github.com/${{ github.repository }}/blob/master/docs/LANGUAGE-REFERENCE.md)
-          - [LLM Configuration](https://github.com/${{ github.repository }}/blob/master/docs/LLM-CONFIGURATION.md)
-          - [API Definitions](https://github.com/${{ github.repository }}/blob/master/docs/API-DEFINITIONS.md)
-          - [SDK Installation Guide](https://github.com/${{ github.repository }}/blob/master/docs/SDK-INSTALLATION.md)
-          
-          ## ⚙️ Requirements
-          
-          - Java 21 or higher ([Download](https://adoptium.net/))
-          - Supported platforms: Windows, Linux, macOS
-          
-          ## 🔄 Upgrade from Previous Version
-          
-          ### Automated (Recommended)
-          \`\`\`bash
-          # Uninstall old version
-          # Windows: Run %SCRUM_HOME%\\uninstall.bat
-          # Linux/Mac: Run \$SCRUM_HOME/uninstall.sh
-          
-          # Install new version using installers above
-          \`\`\`
-          
-          ### Manual
-          1. Delete old SCRUM installation directory
-          2. Remove SCRUM_HOME environment variable
-          3. Remove SCRUM bin directory from PATH
-          4. Install new version
-          
-          ## 📝 Release Notes
-          
-          See [CHANGELOG](https://github.com/${{ github.repository }}/releases) for detailed changes.
-          
-          ---
-          
-          **Full Changelog**: https://github.com/${{ github.repository }}/compare/v1.2.0...v${VERSION}
-          EOF
-          
-          cat release_notes.md
-      
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+          name: release-${{ matrix.platform }}
+          path: target/release/*
+          if-no-files-found: error
+          retention-days: 1 # only for the publish job; the release keeps the files
+
+  publish:
+    needs: bundle
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
         with:
-          tag_name: v${{ steps.version.outputs.VERSION }}
-          name: SCRUM v${{ steps.version.outputs.VERSION }}
-          body_path: release_notes.md
-          draft: false
-          prerelease: false
-          files: |
-            target/scrum-language-*-sdk.zip
-            target/scrum-language-*-sdk.tar.gz
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: scrum-sdk-${{ steps.version.outputs.VERSION }}
-          path: |
-            target/scrum-language-*-sdk.zip
-            target/scrum-language-*-sdk.tar.gz
-          retention-days: 90
+          path: files
+          merge-multiple: true
+      - name: Publish
+        run: |
+          cd files
+          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          cat > ../intro.md <<'NOTES'
+          ## Install
+
+          No Java or administrator rights needed. It also upgrades an existing installation.
+
+          **Windows** (PowerShell)
+          ```powershell
+          irm https://github.com/janvanwassenhove/scrum/releases/latest/download/install.ps1 | iex
+          ```
+
+          **Linux and macOS**
+          ```sh
+          curl -fsSL https://github.com/janvanwassenhove/scrum/releases/latest/download/install.sh | sh
+          ```
+
+          Rather by hand? Download the file for your computer below, extract it, and run `installers/install.bat` or
+          `installers/install.sh`. The `portable` files have no Java inside and need Java 25 or newer.
+          NOTES
+          case $GITHUB_REF_NAME in *-*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "$GITHUB_REF_NAME" * --title "SCRUM $GITHUB_REF_NAME" --notes-file ../intro.md --generate-notes $pre

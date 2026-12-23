@@ -9,3 +9,6 @@ target/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Built by "mvn package", used by the development launchers
+development/scrum.jar

@@ -1,0 +1,38 @@
+# A new Java comes out every March and September. This opens an issue when SCRUM has not caught up yet.
+name: Java watch
+
+on:
+  schedule:
+    - cron: '23 6 1,22 * *' # Java is released on the third Tuesday of March and September
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare with the latest Java
+        run: |
+          releases=$(curl -fsS https://api.adoptium.net/v3/info/available_releases)
+          newest=$(jq .most_recent_feature_release <<<"$releases")
+          lts=$(jq .most_recent_lts <<<"$releases")
+          tested=$(sed -n "s/^ *java: \[\(.*\)\]/\1/p" .github/workflows/ci.yml | tr -d "' " | tr ',' '\n' | sort -n | tail -n 1)
+          baseline=$(sed -n 's/.*<maven.compiler.release>\(.*\)<.*/\1/p' pom.xml)
+          echo "Newest: $newest, tested: $tested. Latest LTS: $lts, baseline: $baseline."
+          if [ "$newest" -le "$tested" ] && [ "$lts" -le "$baseline" ]; then exit 0; fi
+
+          title="Time for a new SCRUM release: Java $newest"
+          if gh issue list --state all --search "in:title \"$title\"" --json title --jq '.[].title' | grep -qxF "$title"; then
+            echo "There already is an issue."
+            exit 0
+          fi
+          gh issue create --title "$title" --body "SCRUM is tested up to Java $tested and built for Java $baseline.
+          The newest Java is $newest and the latest LTS is $lts.
+
+          The checklist is in docs/RELEASE-PROCESS.md."

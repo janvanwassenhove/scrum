@@ -3,37 +3,79 @@
   "name": "SCRUM",
   "scopeName": "source.scrum",
   "patterns": [
-    { "include": "#comments" },
-    { "include": "#directives" },
-    { "include": "#api-definitions" },
-    { "include": "#story-definitions" },
-    { "include": "#control-structures" },
-    { "include": "#keywords" },
-    { "include": "#operators" },
-    { "include": "#strings" },
-    { "include": "#numbers" },
-    { "include": "#variables" }
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#directives"
+    },
+    {
+      "include": "#api-definitions"
+    },
+    {
+      "include": "#story-definitions"
+    },
+    {
+      "include": "#control-structures"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#variables"
+    }
   ],
   "repository": {
     "comments": {
       "patterns": [
         {
-          "name": "comment.line.double-dash.scrum",
-          "begin": "--(?!\\[\\[)",
-          "end": "$"
+          "name": "meta.team.scrum",
+          "match": "(#TEAM)\\b(.*)$",
+          "captures": {
+            "1": {
+              "name": "keyword.control.directive.scrum"
+            },
+            "2": {
+              "name": "string.unquoted.team.scrum"
+            }
+          }
         },
         {
-          "name": "comment.block.scrum",
-          "begin": "--\\[\\[",
-          "end": "\\]\\]"
+          "name": "comment.line.number-sign.scrum",
+          "match": "(#SPRINTGOAL|#REVIEW)\\b.*$",
+          "captures": {
+            "1": {
+              "name": "keyword.control.directive.scrum"
+            }
+          }
         }
       ]
     },
     "directives": {
       "patterns": [
         {
-          "name": "keyword.control.directive.scrum",
-          "match": "\\b(#SPRINTGOAL|#REVIEW|#IMPEDIMENT|#RETROSPECTIVE|#BACKLOG)\\b"
+          "name": "markup.quote.intent.scrum",
+          "begin": "#INTENT\\b",
+          "end": "#END INTENT\\b",
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.control.directive.scrum"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "keyword.control.directive.scrum"
+            }
+          }
         }
       ]
     },
@@ -49,7 +91,7 @@
       "patterns": [
         {
           "name": "keyword.control.story.scrum",
-          "match": "\\b(USER STORY|END OF STORY|USING|RETURN ANSWER)\\b"
+          "match": "\\b(END OF EPIC|EPIC|USER STORY|END OF STORY|USING|RETURN ANSWER)\\b"
         }
       ]
     },
@@ -57,15 +99,15 @@
       "patterns": [
         {
           "name": "keyword.control.conditional.scrum",
-          "match": "\\b(IF|ELSEIF|ELSE|ENDIF)\\b"
+          "match": "\\b(END IF|ELSEIF|ELSE|IF)\\b"
         },
         {
           "name": "keyword.control.loop.scrum",
-          "match": "\\b(WHILE|ENDWHILE|FOR|ENDFOR|BREAK|CONTINUE)\\b"
+          "match": "\\b(I WANT TO ITERATE|FOR RANGE|TILL|END OF ITERATION|by|break|next)\\b"
         },
         {
-          "name": "keyword.control.sprint.scrum",
-          "match": "\\b(SPRINT|ENDSPRINT|STORY|TASK|DELIVER|IMPEDIMENT)\\b"
+          "name": "keyword.control.request.scrum",
+          "match": "\\b(WHEN REQUEST|END WHEN)\\b"
         }
       ]
     },
@@ -73,7 +115,7 @@
       "patterns": [
         {
           "name": "keyword.other.scrum",
-          "match": "\\b(IS|ARE|SAY|ASK|RETURN|CALL|WITH|AND|OR|NOT|TRUE|FALSE|NULL)\\b"
+          "match": "\\b(IS|ARE|NEW|SAY|ASK|AND|OR|ADDING|true|false|null|this)\\b"
         }
       ]
     },
@@ -81,19 +123,11 @@
       "patterns": [
         {
           "name": "keyword.operator.comparison.scrum",
-          "match": "(==|!=|<=|>=|<|>)"
+          "match": "(!=|<=|>=|=|<|>|!|::)"
         },
         {
           "name": "keyword.operator.arithmetic.scrum",
           "match": "(\\+|\\-|\\*|\\/|%)"
-        },
-        {
-          "name": "keyword.operator.logical.scrum",
-          "match": "\\b(AND|OR|NOT)\\b"
-        },
-        {
-          "name": "keyword.operator.assignment.scrum",
-          "match": "\\bIS\\b"
         }
       ]
     },
@@ -102,13 +136,7 @@
         {
           "name": "string.quoted.double.scrum",
           "begin": "\"",
-          "end": "\"",
-          "patterns": [
-            {
-              "name": "constant.character.escape.scrum",
-              "match": "\\\\."
-            }
-          ]
+          "end": "\""
         }
       ]
     },

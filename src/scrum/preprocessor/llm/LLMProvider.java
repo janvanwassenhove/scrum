@@ -1,31 +1,21 @@
 package scrum.preprocessor.llm;
 
+import java.util.Optional;
+
 /**
- * Interface for LLM providers that can translate natural language intents into SCRUM code.
- * This abstraction allows for multiple LLM backends (Ollama, OpenAI, llama.cpp, etc.)
+ * A team member that can answer a prompt. Implementations only transport text; what is asked and how the
+ * answer is checked is up to {@link scrum.preprocessor.IntentPreprocessor}.
  */
 public interface LLMProvider {
-    
-    /**
-     * Translate a natural language intent into executable SCRUM code.
-     * 
-     * @param intent The natural language description of what the code should do
-     * @return Generated SCRUM code as a string
-     * @throws LLMException if code generation fails
-     */
-    String generateCode(String intent) throws LLMException;
-    
-    /**
-     * Check if the LLM provider is available and ready to use.
-     * 
-     * @return true if the provider is reachable and configured correctly
-     */
-    boolean isAvailable();
-    
-    /**
-     * Get the name of this LLM provider.
-     * 
-     * @return Provider name (e.g., "ollama", "openai")
-     */
+
+    /** Send the prompt and return the raw answer. */
+    String generate(String prompt) throws LLMException;
+
+    /** Name to show to the user, e.g. "claude (claude-sonnet-5-6)". */
     String getProviderName();
+
+    /** Why this provider cannot work right now, or empty when it is ready. */
+    default Optional<String> impediment() {
+        return Optional.empty();
+    }
 }

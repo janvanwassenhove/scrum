@@ -50,6 +50,21 @@ public class StatementParser {
         }
     }
 
+    /**
+     * Like {@link #parse(List, CompositeStatement)}, but every token has to be part of a statement.
+     */
+    public static void parseProgram(List<Token> tokens, CompositeStatement compositeStatement) {
+        TokensStack stack = new TokensStack(tokens);
+        StatementParser parser = new StatementParser(stack, new Scanner(System.in), compositeStatement);
+        while (parser.hasNextStatement()) {
+            parser.parseExpression();
+        }
+        if (stack.hasNext()) {
+            Token token = stack.next();
+            throw new SyntaxException(String.format("Unexpected `%s` at line %d", token.getValue(), token.getRow()));
+        }
+    }
+
     private boolean hasNextStatement() {
         if (!tokens.hasNext())
             return false;

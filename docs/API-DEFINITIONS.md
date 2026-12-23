@@ -1,5 +1,7 @@
 # API Definitions
 
+> SCRUM describes APIs, but does not serve them over HTTP yet. That is planned, see the [roadmap](../ROADMAP.md).
+
 SCRUM supports first-class HTTP API definitions using declarative syntax that aligns with the narrative style of the language.
 
 ## Defining an API

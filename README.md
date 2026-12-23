@@ -17,6 +17,7 @@ and losely inspired by the Scrum (software development) framework (hence the nam
 - [API Definitions](#api-definitions)
 - [Error Handling](#error-handling)
 - [Documentation](#documentation)
+- [Roadmap](ROADMAP.md)
 - [Credits](#credits)
 
 ## Meet Scrummy! 🎉
@@ -48,7 +49,7 @@ As by origin being a Java Developer and because everyone has Java on his compute
 Scanner scanner = new Scanner(System.in);
 System.out.print("Enter your age: ");
 int age = scanner.nextInt();
-int birthYear = 2024 - age;
+int birthYear = 2026 - age;
 System.out.println("You were born in: " + birthYear);
 ```
 
@@ -58,9 +59,9 @@ USER STORY "ComputeBirthYear"
     #INTENT
     I want to ask the user for their current age.
     The input will be used to calculate and display their birth year 
-    based on the current year 2024.
+    based on the current year 2026.
     #END INTENT
-END
+END OF STORY
 ```
 
 **The `#INTENT` block automatically becomes fully functional SCRUM code at compile time!**
@@ -72,23 +73,20 @@ END
 3. **Auto-validation**: Generated code is verified before execution
 4. **Seamless Execution**: Your program runs as if you wrote the code manually
 
-### Supported AI Providers
+### Your team, your choice
 
-- **OpenAI** (GPT-4o, GPT-4o-mini, o1, o3-mini)
-- **Anthropic Claude** (Sonnet 4, Sonnet 4.5) 
-- **Groq** (Ultra-fast, free tier available)
-- **Cerebras** (High performance)
-- **Together.ai** (Multiple open-source models)
-- **Ollama** (Local, completely free)
+SCRUM is not tied to an AI vendor. Run a model on your own computer, use a cloud provider, or let a coding agent do it:
 
-**Quick start with Groq (free):**
+**Ollama, LM Studio, llama.cpp, OpenCode, Claude, Grok, OpenAI, Mistral, Gemini, Groq, Cerebras, Together, DeepSeek,
+OpenRouter**, or [your own](docs/LLM-CONFIGURATION.md#add-your-own) in four lines of configuration.
+
 ```bash
-export SCRUM_API_KEY="your-groq-key"  # Free at console.groq.com
-export SCRUM_API_BASE_URL="https://api.groq.com/openai/v1"
-scrum examples/IntentComputeBirthYear.scrum
+scrum --team                                    # who is ready to work?
+export SCRUM_TEAM=claude,ollama                 # ask Claude first, then a local model
+scrum --refine examples/IntentComputeBirthYear.scrum   # see the generated code before you run it
 ```
 
-📚 **Complete #INTENT Guide**: [Getting Started with Intents](docs/GETTING-STARTED-INTENTS.md) | [LLM Configuration](docs/LLM-CONFIGURATION.md)
+📚 [Getting started with #INTENT](docs/GETTING-STARTED-INTENTS.md) | [The SCRUM team](docs/LLM-CONFIGURATION.md)
 
 ## Hello World
 
@@ -130,90 +128,46 @@ app::Greeting USING []
 
 ## Running A Scrum Program
 
-### Quick Start (SDK Installation)
+### Install
 
-**The recommended way to run SCRUM programs is to install the SDK:**
+No Java or administrator rights needed. The same command upgrades an existing installation (from version 2.1).
 
-1. **Download** the latest SDK from [GitHub Releases](https://github.com/janvanwassenhove/scrum/releases)
-2. **Install** using the provided installer script:
-   - Windows: Run `installers\install.bat` (as Administrator)
-   - Linux/macOS: Run `installers/install.sh` (with sudo for system-wide)
-3. **Verify** installation: `scrum --version`
-4. **Run** programs: `scrum examples/HelloWorld.scrum`
+**Windows** (PowerShell)
+```powershell
+irm https://github.com/janvanwassenhove/scrum/releases/latest/download/install.ps1 | iex
+```
 
-### Command Line Interface
+**Linux and macOS**
+```sh
+curl -fsSL https://github.com/janvanwassenhove/scrum/releases/latest/download/install.sh | sh
+```
 
-SCRUM provides a comprehensive CLI with powerful features:
+Then open a new terminal:
 
 ```bash
-# Get help and see all available options
-scrum --help
-
-# View built-in examples and sample code  
-scrum --examples
-
-# Validate syntax without execution (perfect for CI/CD)
-scrum --validate myprogram.scrum
-
-# Run with detailed debugging information
-scrum --debug myprogram.scrum
-
-# Check version and environment details
 scrum --version
+scrum --examples                 # where the examples are
+scrum --validate myprogram.scrum # check the syntax
+scrum myprogram.scrum            # run it
 ```
 
-**Available Commands:**
-- `-v, --version` - Display version and environment information
-- `-h, --help` - Show comprehensive help with examples  
-- `--examples` - View available examples with sample code
-- `-d, --debug` - Enable debug mode with detailed error traces
-- `-c, --validate` - Validate syntax only (no execution)
-
-### Upgrading SCRUM
-
-To upgrade to a newer version:
-
-```bash
-# Method 1: Quick upgrade (replaces existing installation)
-# Download new SDK and run installer directly
-
-# Method 2: Side-by-side installation for testing
-# Windows: installers\install.ps1 -InstallDir "C:\scrum-beta"
-# Linux: ./installers/install.sh --install-dir /opt/scrum-beta
-
-# Switch versions by updating SCRUM_HOME environment variable
-```
-
-📚 **Complete installation guide**: See [SDK-INSTALLATION.md](docs/SDK-INSTALLATION.md)
+📚 [Installation guide](docs/SDK-INSTALLATION.md) | [All options](docs/CLI-REFERENCE.md)
 
 ### Running SCRUM code via unit test
 
 Example code files can be found within [SCRUM Examples](development/examples).
 
 The [SCRUM Examples](development/examples) can be executed and debugged using the [ScrumLanguageTest](test/scrum/ScrumLanguageTest.java).
-The project is built upon Java 25 (LTS).
+The project is built for Java 25 (LTS) and tested on the newest Java.
 
-### Running from development build
+### Running from a source checkout
 
-To run SCRUM programs from the development directory (for contributors and developers):
+Run `mvn package` once (JDK 25 or newer), and then:
 
-Navigate to [Development](development) and run:
 ```bash
-# Windows Command Prompt
-scrum.bat examples\HelloWorld.scrum
-
-# Windows PowerShell
-.\scrum.bat examples\HelloWorld.scrum
-
-# Linux/macOS
-./scrum.sh examples/HelloWorld.scrum
+development/scrum.sh development/examples/HelloWorld.scrum      # Linux, macOS
+development\scrum.bat development\examples\HelloWorld.scrum     # Windows
 ```
-
-You can use the [SCRUM Examples](development/examples) for testing purposes.
-
-##### Local installation
-If you want to run the code from anywhere, you can create a SCRUM_HOME variable and add it to the system varaiables.
-Set the SCRUM_HOME environment variable pointing to your SCRUM installation and add this variable into your PATH variable adding %SCRUM_HOME%.
 
 ## IDE Support
 
@@ -271,15 +225,14 @@ For detailed installation instructions, manual setup, and development guides, se
 
 **Revolutionary AI-Powered Programming:**
 - **#INTENT blocks**: Write natural language that becomes executable code
-- **Multi-provider LLM support**: OpenAI, Anthropic, Groq, Ollama, and more
-- **Automatic fallback chains**: Seamlessly switch providers for reliability
-- **Compile-time transformation**: AI code generation with validation
+- **Any provider**: local models, cloud providers or a coding agent, with fallback to the next one
+- **Reviewable**: `scrum --refine` shows the generated code, and the result runs without AI
 
 For complete syntax documentation including operators, keywords, control structures, and data types, see the [Language Reference](docs/LANGUAGE-REFERENCE.md).
 
 ## API Definitions
 
-SCRUM supports first-class HTTP API definitions using declarative syntax. See the complete [API Definitions documentation](docs/API-DEFINITIONS.md) for detailed information on:
+SCRUM can describe HTTP APIs with a declarative syntax. Serving them is on the [roadmap](ROADMAP.md). See the complete [API Definitions documentation](docs/API-DEFINITIONS.md) for detailed information on:
 - Defining APIs with base paths
 - Creating endpoints with HTTP methods
 - Executable endpoints with WHEN REQUEST blocks
@@ -340,13 +293,13 @@ SCRUM uses structured impediment codes for different error categories:
 - `SCRUM-RUNTIME-ITERATION-001` - Iteration errors (non-iterable values)
 - `SCRUM-RUNTIME-PROPERTY-001` - Property access errors
 - `SCRUM-RUNTIME-UNKNOWN-001` - Uncategorized runtime errors
+- `SCRUM-REFINEMENT-INTENT-001` - An `#INTENT` could not be turned into code
 
 **Syntax Impediments:**
 - `SCRUM-SYNTAX-TOKEN-001` - Unrecognized tokens or characters
 - `SCRUM-SYNTAX-STRUCTURE-001` - Misplaced or unfinished EPIC/USER STORY
 - `SCRUM-SYNTAX-ENDPOINT-001` - Invalid API endpoint definition
 - `SCRUM-SYNTAX-EXPRESSION-001` - Invalid expression or operator
-- `SCRUM-SYNTAX-UNEXPECTED-001` - Unexpected token
 - `SCRUM-SYNTAX-UNEXPECTED-001` - Unexpected token
 - `SCRUM-SYNTAX-UNKNOWN-001` - Uncategorized syntax errors
 
@@ -355,43 +308,19 @@ SCRUM uses structured impediment codes for different error categories:
 For development and debugging, you can enable full Java stack traces alongside Scrum-style messages:
 
 ```bash
-java -Dscrum.debug=true -jar scrum-language-1.2.0.jar yourfile.scrum
+scrum --debug yourfile.scrum
 ```
 
 ## Documentation
 
-Complete documentation is available in the [`docs/`](docs/) directory:
-
-### Core Documentation
-- **[Language Reference](docs/LANGUAGE-REFERENCE.md)** - Complete SCRUM syntax and semantics
-- **[API Definitions](docs/API-DEFINITIONS.md)** - REST API integration capabilities  
-- **[SDK Installation Guide](docs/SDK-INSTALLATION.md)** - Install SCRUM globally on your system
-- **[Quick Reference](docs/SDK-QUICK-REFERENCE.md)** - Command cheat sheet
-
-### AI-Powered Programming (#INTENT)
-- **[Getting Started with Intents](docs/GETTING-STARTED-INTENTS.md)** - Revolutionary natural language programming
-- **[LLM Configuration](docs/LLM-CONFIGURATION.md)** - AI service setup and provider options
-- **[Fallback Chain Implementation](docs/FALLBACK-CHAIN-IMPLEMENTATION.md)** - Multi-provider reliability
-
-### For Contributors
-- **[Release Process](docs/RELEASE-PROCESS.md)** - Step-by-step guide for releasing new SDK versions
-- **[SDK Implementation](docs/SDK-IMPLEMENTATION.md)** - Technical architecture details
-
-### For Contributors
-
-If you're contributing to the SCRUM language:
-
-- **[Release Process](docs/RELEASE-PROCESS.md)** - Step-by-step guide for releasing new SDK versions
-- Use the automated release scripts: `release.bat`, `release.ps1`, or `release.sh`
-- Follow semantic versioning (MAJOR.MINOR.PATCH)
-- All releases are automatically published to GitHub via GitHub Actions
+Everything is in [docs](docs/README.md). What comes next, and how you can help, is in the [roadmap](ROADMAP.md).
 
 ## Credits
 The base code started from a sample project of @alexandermakeev [toy-language](https://github.com/alexandermakeev/toy-language).
 A very fine starting base to get a good comprehension of developing a new programming language.
-The original version of the SCRUM programming language was developed and designed by @janvanwassenhove (aka [mITy.John](www.mityjohn.com) - follow **mITy.John** on Instagram).
+The original version of the SCRUM programming language was developed and designed by @janvanwassenhove (aka [mITy.John](https://mityjohn.com) - follow **mITy.John** on Instagram).
 
-Check out the blog post on [mITy.John](www.mityjohn.com) for more information on the development of the SCRUM programming language or other projects.
+Check out the blog post on [mITy.John](https://mityjohn.com) for more information on the development of the SCRUM programming language or other projects.
 
 
 <p align="center">
@@ -402,5 +331,5 @@ Since SCRUM is built on top of Java, Scrummy and Duke (Java's mascot) are best f
 
 ---
 
-**Copyright (c) 2023-2025 Jan Van Wassenhove**  
+**Copyright (c) 2023-2026 Jan Van Wassenhove**  
 Licensed under terms specified in [LICENSE](LICENSE) file.
