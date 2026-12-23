@@ -3,6 +3,8 @@ package scrum.preprocessor;
 import scrum.LexicalParser;
 import scrum.StatementParser;
 import scrum.context.definition.DefinitionContext;
+import scrum.exception.SyntaxException;
+import scrum.exception.TokenException;
 import scrum.preprocessor.llm.LLMException;
 import scrum.preprocessor.llm.LLMProvider;
 import scrum.preprocessor.llm.Team;
@@ -164,6 +166,10 @@ public class IntentPreprocessor {
             }
             StatementParser.parseProgram(tokens, new CompositeStatement());
             return Optional.empty();
+        } catch (SyntaxException e) {
+            return Optional.of((e.getLine() > 0 ? "Line " + e.getLine() + ": " : "") + e.getMessage());
+        } catch (TokenException e) {
+            return Optional.of((e.getLine() > 0 ? "Line " + e.getLine() + ": " : "") + e.getMessage());
         } catch (RuntimeException e) { // the parser does not only throw SyntaxException on malformed code
             return Optional.of(e.getMessage() == null ? "The code is incomplete." : e.getMessage());
         } finally {

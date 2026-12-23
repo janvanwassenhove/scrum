@@ -8,5 +8,5 @@ USER STORY "CalculateInvoice"
     RETURN ANSWER totalAmount
 END OF STORY
 
-invoice IS CALL "CalculateInvoice" USING []
+invoice IS CalculateInvoice USING []
 SAY invoice

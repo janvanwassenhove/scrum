@@ -10,5 +10,6 @@
 | [Command line](CLI-REFERENCE.md) | All options of `scrum` |
 | [Releasing](RELEASE-PROCESS.md) | For maintainers |
 | [Roadmap](../ROADMAP.md) | What comes next, and how to help |
+| [Design notes](DESIGN-NEXT.md) | Proposals for the next versions |
 
 The examples are in [development/examples](../development/examples).

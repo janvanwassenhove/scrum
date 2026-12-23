@@ -2,6 +2,7 @@ package scrum.expression;
 
 import lombok.Getter;
 import lombok.SneakyThrows;
+import org.apache.commons.lang3.StringUtils;
 import scrum.exception.SyntaxException;
 import scrum.expression.operator.*;
 import scrum.expression.value.LogicalValue;
@@ -20,10 +21,14 @@ import static scrum.expression.value.NullValue.NULL_INSTANCE;
 import static scrum.expression.value.ThisValue.THIS_INSTANCE;
 
 public class ExpressionReader {
+    private static final List<String> STATEMENTS = List.of("SAY", "ASK", "ELSEIF", "RETURN ANSWER", "USER STORY", "EPIC");
+
     private final Stack<Expression> operands;
     private final Stack<Operator> operators;
     @Getter
     private final TokensStack tokens;
+    /** The value just read, or null when a value has to come next. */
+    private Token lastValue;
 
     private ExpressionReader(TokensStack tokens) {
         this.operands = new Stack<>();
@@ -57,7 +62,8 @@ public class ExpressionReader {
                 case Operator:
                     Operator operator = Operator.getType(token.getValue());
                     if (operator == null)
-                        throw new SyntaxException(String.format("Unknown operator `%s` at line %d", token.getValue(), token.getRow()));
+                        throw SyntaxException.at(row(token), "Unknown operator `" + token.getValue() + "`");
+                    checkPosition(operator, token);
                     switch (operator) {
                         case LeftParen:
                             operators.push(operator);
@@ -67,7 +73,7 @@ public class ExpressionReader {
                             while (!operators.empty() && operators.peek() != Operator.LeftParen)
                                 applyTopOperator();
                             if (operators.empty())
-                                throw new SyntaxException(String.format("Closing `)` without `(` at line %d", token.getRow()));
+                                throw SyntaxException.at(row(token), "Closing `)` without `(`");
                             operators.pop(); //pop left bracket
                             break;
                         default:
@@ -78,11 +84,14 @@ public class ExpressionReader {
                     }
                     break;
                 default:
+                    if (lastValue != null)
+                        throw missingOperator(token);
+                    lastValue = token;
                     String value = token.getValue();
                     Expression operand;
                     switch (token.getType()) {
                         case Numeric:
-                            operand = new NumericValue(Double.parseDouble(value));
+                            operand = readNumber(token);
                             break;
                         case Logical:
                             operand = new LogicalValue(Boolean.valueOf(value));
@@ -117,15 +126,44 @@ public class ExpressionReader {
             }
         }
 
+        if (lastValue == null)
+            throw SyntaxException.at(tokens.previousLine(), operators.isEmpty() ? "A value is missing here"
+                    : "`" + operators.peek().getCharacter() + "` is missing the value after it");
+
         while (!operators.isEmpty()) {
             applyTopOperator();
         }
+        return operands.pop();
+    }
 
-        if (operands.isEmpty()) {
-            return NULL_INSTANCE;
-        } else {
-            return operands.pop();
-        }
+    /** An operator belongs between two values; `!`, `NEW` and `(` come before one. */
+    private void checkPosition(Operator operator, Token token) {
+        boolean opens = operator == Operator.LeftParen || operator == Operator.Not || operator == Operator.ClassInstance;
+        if (opens && lastValue != null)
+            throw missingOperator(token);
+        if (!opens && lastValue == null)
+            throw SyntaxException.at(row(token), "`" + token.getValue() + "` is missing the value before it");
+        lastValue = operator == Operator.RightParen ? token : null;
+    }
+
+    private SyntaxException missingOperator(Token token) {
+        String first = lastValue.getValue();
+        String hint = lastValue.getType() != TokenType.Variable || first.length() < 3 ? "" : STATEMENTS.stream()
+                .filter(keyword -> StringUtils.getLevenshteinDistance(first.toUpperCase(), keyword, 2) >= 0).findFirst()
+                .map(keyword -> ". Did you mean " + keyword + "?").orElse("");
+        return SyntaxException.at(row(token), "There is no operator between `" + first + "` and `" + token.getValue() + "`"
+                + (hint.isEmpty() ? ". Join values with AND" : hint));
+    }
+
+    private static NumericValue readNumber(Token token) {
+        double number = Double.parseDouble(token.getValue());
+        if (!NumericValue.isExact(number))
+            throw SyntaxException.at(row(token), NumericValue.tooLarge());
+        return new NumericValue(number);
+    }
+
+    private static int row(Token token) {
+        return token.getRow() == null ? -1 : token.getRow();
     }
 
     @SneakyThrows
@@ -134,10 +172,10 @@ public class ExpressionReader {
         Operator operator = operators.pop();
         Class<? extends OperatorExpression> operatorType = operator.getType();
         if (operatorType == null)
-            throw new SyntaxException(String.format("Unbalanced `%s` in expression", operator.getCharacter()));
+            throw SyntaxException.at(tokens.previousLine(), "`" + operator.getCharacter() + "` is never closed");
         int required = BinaryOperatorExpression.class.isAssignableFrom(operatorType) ? 2 : 1;
         if (operands.size() < required)
-            throw new SyntaxException(String.format("Operator `%s` is missing a value", operator.getCharacter()));
+            throw SyntaxException.at(tokens.previousLine(), "`" + operator.getCharacter() + "` is missing a value");
         Expression left = operands.pop();
         if (BinaryOperatorExpression.class.isAssignableFrom(operatorType)) {
             Expression right = operands.pop();

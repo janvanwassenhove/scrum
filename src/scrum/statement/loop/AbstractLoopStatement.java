@@ -34,8 +34,8 @@ public abstract class AbstractLoopStatement extends CompositeStatement {
                 try {
 
                     // execute inner statements
-                    for (Statement statement : getStatements2Execute()) {
-                        statement.execute();
+                    for (int i = 0; i < getStatements2Execute().size(); i++) {
+                        execute(i);
 
                         // stop the execution in case ReturnStatement has been invoked
                         if (ReturnContext.getScope().isInvoked())

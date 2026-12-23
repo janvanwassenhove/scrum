@@ -20,7 +20,7 @@ public class AdditionOperator extends BinaryOperatorExpression {
         Value<?> left = getLeft().evaluate();
         Value<?> right = getRight().evaluate();
         if (left instanceof NumericValue && right instanceof NumericValue) {
-            return new NumericValue(((NumericValue) left).getValue() + ((NumericValue) right).getValue());
+            return NumericValue.exact(((NumericValue) left).getValue() + ((NumericValue) right).getValue());
         } else if (left instanceof ArrayValue || right instanceof ArrayValue) {
             List<Value<?>> newArray;
             if (left instanceof ArrayValue && right instanceof ArrayValue) {

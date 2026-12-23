@@ -35,7 +35,7 @@ public class DivisionOperator extends BinaryOperatorExpression {
                 );
             }
             
-            return new NumericValue(leftVal / rightVal);
+            return NumericValue.exact(leftVal / rightVal);
         } catch (ArithmeticException ex) {
             throw buildRuntimeException(
                 "Arithmetic error during division",

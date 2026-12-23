@@ -1,10 +1,25 @@
 package scrum.exception;
 
+import java.nio.charset.Charset;
+
 /**
  * Formats Scrum-inspired impediment messages for user-friendly error reporting.
  * Transforms technical exceptions into narrative-style blockers using Scrum terminology.
  */
 public class ImpedimentFormatter {
+
+    private static final int WIDTH = 64;
+
+    /** The title of an impediment, with plain characters where the console cannot show lines. */
+    public static String box(String title) {
+        Charset charset = System.err.charset();
+        boolean lines = charset.canEncode() && charset.newEncoder().canEncode("╔═╗║╚╝");
+        String edge = (lines ? "═" : "-").repeat(WIDTH);
+        String side = lines ? "║" : "|";
+        return "\n" + (lines ? "╔" + edge + "╗" : "+" + edge + "+") + "\n"
+                + side + String.format("  %-" + (WIDTH - 2) + "s", title) + side + "\n"
+                + (lines ? "╚" + edge + "╝" : "+" + edge + "+") + "\n\n";
+    }
     
     /**
      * Format a runtime impediment (story execution blocker).
@@ -12,9 +27,7 @@ public class ImpedimentFormatter {
     public static String formatRuntimeImpediment(ScrumRuntimeException ex) {
         StringBuilder sb = new StringBuilder();
         
-        sb.append("\n╔════════════════════════════════════════════════════════════════╗\n");
-        sb.append("║  SCRUM IMPEDIMENT - USER STORY COULD NOT BE COMPLETED              ║\n");
-        sb.append("╚════════════════════════════════════════════════════════════════╝\n\n");
+        sb.append(box("SCRUM IMPEDIMENT - USER STORY COULD NOT BE COMPLETED"));
         
         // EPIC and USER STORY context
         if (ex.getEpicName() != null) {
@@ -65,9 +78,7 @@ public class ImpedimentFormatter {
     public static String formatSyntaxImpediment(SyntaxException ex) {
         StringBuilder sb = new StringBuilder();
         
-        sb.append("\n╔════════════════════════════════════════════════════════════════╗\n");
-        sb.append("║  SCRUM IMPEDIMENT – BACKLOG ITEM NOT READY                     ║\n");
-        sb.append("╚════════════════════════════════════════════════════════════════╝\n\n");
+        sb.append(box("SCRUM IMPEDIMENT - BACKLOG ITEM NOT READY"));
         
         // File location
         String fileName = ex.getFileName() != null ? ex.getFileName() : "<unknown>";
@@ -103,9 +114,7 @@ public class ImpedimentFormatter {
     public static String formatTokenImpediment(TokenException ex) {
         StringBuilder sb = new StringBuilder();
         
-        sb.append("\n╔════════════════════════════════════════════════════════════════╗\n");
-        sb.append("║  SCRUM IMPEDIMENT – BACKLOG ITEM NOT READY                     ║\n");
-        sb.append("╚════════════════════════════════════════════════════════════════╝\n\n");
+        sb.append(box("SCRUM IMPEDIMENT - BACKLOG ITEM NOT READY"));
         
         // File location
         String fileName = ex.getFileName() != null ? ex.getFileName() : "<unknown>";

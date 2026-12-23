@@ -60,7 +60,7 @@ public class LexicalParser {
                 // Find #END INTENT
                 int endIntentPos = source.indexOf("#END INTENT", position + intentLength);
                 if (endIntentPos == -1) {
-                    throw new TokenException(String.format("Missing #END INTENT at line %d", row));
+                    throw TokenException.at(row, "This #INTENT has no #END INTENT");
                 }
                 
                 // Extract the raw text between #INTENT and #END INTENT
@@ -90,6 +90,12 @@ public class LexicalParser {
             }
         }
 
+        // `a-1` is a subtraction, `{ -1 }` holds a negative number
+        if (nextToken.startsWith("-") && followsValue()) {
+            tokens.add(Token.builder().type(TokenType.Operator).value("-").row(row).build());
+            return 1;
+        }
+
         for (TokenType tokenType : TokenType.values()) {
             Pattern pattern = Pattern.compile("^" + tokenType.getRegex());
             Matcher matcher = pattern.matcher(nextToken);
@@ -104,7 +110,23 @@ public class LexicalParser {
             }
         }
 
-        throw new TokenException(String.format("invalid expression at line %d", row));
+        String character = nextToken.substring(0, nextToken.offsetByCodePoints(0, 1));
+        throw TokenException.at(row, character.equals("\"") ? "This text has no closing quote"
+                : "SCRUM does not know the character `" + character + "`");
+    }
+
+    /** Is the previous token on this line a value, or the end of one? */
+    private boolean followsValue() {
+        if (tokens.isEmpty()) {
+            return false;
+        }
+        Token previous = tokens.getLast();
+        return switch (previous.getType()) {
+            case Numeric, Variable, Text, Logical, Null, This -> true;
+            case Operator -> previous.getValue().equals(")");
+            case GroupDivider -> previous.getValue().equals("]") || previous.getValue().equals("}");
+            default -> false;
+        };
     }
 
     private int countNewlines(String text) {

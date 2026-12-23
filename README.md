@@ -248,7 +248,7 @@ When a USER STORY encounters an error during execution, SCRUM reports it as an *
 
 ```
 ╔════════════════════════════════════════════════════════════════╗
-║  SCRUM IMPEDIMENT – USER STORY COULD NOT BE COMPLETED          ║
+║  SCRUM IMPEDIMENT - USER STORY COULD NOT BE COMPLETED          ║
 ╚════════════════════════════════════════════════════════════════╝
 
 FILE DivisionByZero.scrum, LINE 3
@@ -268,18 +268,18 @@ Parse and syntax errors are reported as impediments discovered during **BACKLOG 
 
 ```
 ╔════════════════════════════════════════════════════════════════╗
-║  SCRUM IMPEDIMENT – BACKLOG ITEM NOT READY                     ║
+║  SCRUM IMPEDIMENT - BACKLOG ITEM NOT READY                     ║
 ╚════════════════════════════════════════════════════════════════╝
 
-FILE billing.scrum, LINE 8, COLUMN 5
+FILE billing.scrum, LINE 8
 
 DURING BACKLOG REFINEMENT I COULD NOT UNDERSTAND THIS PART:
-    I WANT TO DEFINE ENDPOINT "GetInvoices"
+    SYA "Invoice sent"
 
 BECAUSE:
-    Expected 'METHOD IS' after endpoint name
+    There is no operator between `SYA` and `Invoice sent`. Did you mean SAY?
 
-IMPEDIMENT CODE: SCRUM-SYNTAX-ENDPOINT-001
+IMPEDIMENT CODE: SCRUM-SYNTAX-UNEXPECTED-001
 ```
 
 ### Impediment Codes
@@ -287,10 +287,12 @@ IMPEDIMENT CODE: SCRUM-SYNTAX-ENDPOINT-001
 SCRUM uses structured impediment codes for different error categories:
 
 **Runtime Impediments:**
-- `SCRUM-RUNTIME-ARITH-001` - Arithmetic errors (division by zero, overflow)
-- `SCRUM-RUNTIME-NAME-001` - Undefined EPIC, USER STORY, or API references
+- `SCRUM-RUNTIME-ARITH-001` - Arithmetic errors (division by zero, a number that is too large)
+- `SCRUM-RUNTIME-NAME-001` - A name without a value, or an EPIC, USER STORY or API that does not exist
 - `SCRUM-RUNTIME-TYPE-001` - Type mismatch errors
 - `SCRUM-RUNTIME-ITERATION-001` - Iteration errors (non-iterable values)
+- `SCRUM-RUNTIME-ITEM-001` - An item that is not in the backlog
+- `SCRUM-RUNTIME-RECURSION-001` - A USER STORY that keeps calling itself
 - `SCRUM-RUNTIME-PROPERTY-001` - Property access errors
 - `SCRUM-RUNTIME-UNKNOWN-001` - Uncategorized runtime errors
 - `SCRUM-REFINEMENT-INTENT-001` - An `#INTENT` could not be turned into code
@@ -300,8 +302,11 @@ SCRUM uses structured impediment codes for different error categories:
 - `SCRUM-SYNTAX-STRUCTURE-001` - Misplaced or unfinished EPIC/USER STORY
 - `SCRUM-SYNTAX-ENDPOINT-001` - Invalid API endpoint definition
 - `SCRUM-SYNTAX-EXPRESSION-001` - Invalid expression or operator
-- `SCRUM-SYNTAX-UNEXPECTED-001` - Unexpected token
+- `SCRUM-SYNTAX-UNEXPECTED-001` - A line or block that is not complete, or not a statement
 - `SCRUM-SYNTAX-UNKNOWN-001` - Uncategorized syntax errors
+
+When a program contains an `#INTENT`, the line number is the line in the refined program. The impediment shows the code
+of that line.
 
 ### Debug Mode
 

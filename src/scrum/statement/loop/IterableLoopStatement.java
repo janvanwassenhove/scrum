@@ -21,7 +21,7 @@ public class IterableLoopStatement extends AbstractLoopStatement {
     protected void init() {
         Value<?> value = iterableExpression.evaluate();
         if (!(value instanceof IterableValue))
-            throw new ExecutionException(String.format("Unable to loop non IterableValue `%s`", value));
+            throw new ExecutionException(String.format("Only a backlog can be iterated, but this is `%s`", value));
         this.iterator = ((IterableValue<?>) value).iterator();
     }
 

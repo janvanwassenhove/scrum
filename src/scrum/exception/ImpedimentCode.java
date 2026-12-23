@@ -11,7 +11,9 @@ public enum ImpedimentCode {
     SCRUM_RUNTIME_NAME_001("Missing or undefined value impediment"),
     SCRUM_RUNTIME_TYPE_001("Type mismatch impediment"),
     SCRUM_RUNTIME_ITERATION_001("Iteration impediment (non-iterable value)"),
+    SCRUM_RUNTIME_ITEM_001("Item that is not in the backlog"),
     SCRUM_RUNTIME_PROPERTY_001("Property access impediment"),
+    SCRUM_RUNTIME_RECURSION_001("A USER STORY that keeps calling itself"),
     SCRUM_RUNTIME_UNKNOWN_001("Uncategorized runtime impediment"),
     
     // Syntax impediments - backlog refinement blockers
