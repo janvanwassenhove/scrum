@@ -10,13 +10,14 @@ Java from there on. The CI also tests on the newest Java.
 ## Checklist
 
 1. Add the new Java to `matrix.java` in [ci.yml](../.github/workflows/ci.yml). Is it an LTS? Then also raise
-   `maven.compiler.release`, the version in [release.yml](../.github/workflows/release.yml), and "Java 25" in the
-   launchers, installers and docs.
+   `maven.compiler.release`, the version in [release.yml](../.github/workflows/release.yml) and
+   [release-mac.yml](../.github/workflows/release-mac.yml), and "Java 25" in the launchers, installers and docs.
 2. Merge the Dependabot pull requests. Lombok usually needs an update for a new Java.
 3. Check the default models in [team.properties](../resources/scrum/team.properties). Providers retire them often.
    With a model in Ollama, `SCRUM_LIVE_TESTS=true mvn test` also tries a real one.
 4. Update [ROADMAP.md](../ROADMAP.md), and check that the documentation describes everything that changed. Run the examples in it.
-5. Optional: start the *Release SDK* workflow by hand on GitHub. That is a dry run on all platforms.
+5. Optional: start the *Release SDK* workflow by hand on GitHub. That is a dry run for Windows and Linux.
+   *Mac package* without a version is the same for the Mac.
 6. Run `release.bat 2.2.0`. It sets the version, builds, tests, commits, tags and, after your confirmation, pushes.
    The tag starts the workflow that publishes the release.
 7. Try the install command from [SDK-INSTALLATION.md](SDK-INSTALLATION.md) on a clean computer.
@@ -25,6 +26,19 @@ Java from there on. The CI also tests on the newest Java.
    `gh workflow run deploy.yml -R janvanwassenhove/mITyJohn`.
 
 A version with a suffix, such as `2.2.0-rc.1`, becomes a pre-release. The installers skip it unless you ask for it.
+
+## The Mac package
+
+The release does not wait for a Mac, because GitHub sometimes has none available. After publishing, the
+[Mac package](../.github/workflows/release-mac.yml) workflow builds that package, adds it to the release with its
+checksum, and removes the sentence about it from the release notes. Until then the installer uses the portable version
+on a Mac, which needs Java.
+
+Did it fail with *The job was not acquired by Runner*? Then there was no Mac. Try again later:
+
+```bash
+gh workflow run release-mac.yml -f version=2.2.0
+```
 
 ## When something goes wrong
 

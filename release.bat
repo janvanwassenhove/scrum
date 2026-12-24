@@ -1,7 +1,7 @@
 @echo off
 setlocal
 REM Releases a new SCRUM version: release.bat 2.2.0
-REM Pushing the tag starts .github\workflows\release.yml, which builds and publishes everything.
+REM Pushing the tag starts .github\workflows\release.yml, which builds and publishes everything. The Mac package follows by itself.
 cd /d "%~dp0"
 set "VERSION=%~1"
 if "%VERSION%"=="" set /p "VERSION=Version (for example 2.2.0): "
