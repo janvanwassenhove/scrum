@@ -1,6 +1,7 @@
 name: Release SDK
 
 # Push a tag such as v2.1.0 to release (release.bat does that). Started by hand it only builds: a dry run.
+# The package for Macs is added afterwards by release-mac.yml.
 on:
   push:
     tags: ['v*.*.*']
@@ -19,7 +20,6 @@ jobs:
           - { os: windows-latest, platform: windows-x64 }
           - { os: ubuntu-latest, platform: linux-x64 }
           - { os: ubuntu-24.04-arm, platform: linux-arm64 }
-          - { os: macos-latest, platform: macos-arm64 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -55,6 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write # to start the Mac package
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -84,6 +85,12 @@ jobs:
 
           Rather by hand? Download the file for your computer below, extract it, and run `installers/install.bat` or
           `installers/install.sh`. The `portable` files have no Java inside and need Java 25 or newer.
+
+          **Mac:** the package with Java inside follows later. Until then the installer uses the `portable` version, which
+          needs [Java 25 or newer](https://adoptium.net).
+
           NOTES
           case $GITHUB_REF_NAME in *-*) pre=--prerelease ;; *) pre= ;; esac
           gh release create "$GITHUB_REF_NAME" * --title "SCRUM $GITHUB_REF_NAME" --notes-file ../intro.md --generate-notes $pre
+      - name: Start the Mac package
+        run: gh workflow run release-mac.yml -f version="${GITHUB_REF_NAME#v}"

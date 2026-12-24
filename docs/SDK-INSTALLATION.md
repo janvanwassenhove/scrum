@@ -30,7 +30,7 @@ You can also skip the installer: `bin\scrum.bat` or `bin/scrum` works from where
 |---|---|
 | `scrum-windows-x64.zip` | Windows, also on ARM |
 | `scrum-linux-x64.tar.gz`, `scrum-linux-arm64.tar.gz` | Linux |
-| `scrum-macos-arm64.tar.gz` | Macs with Apple silicon |
+| `scrum-macos-arm64.tar.gz` | Macs with Apple silicon. Can follow some hours after a release; until then the installer uses the portable version |
 | `scrum-portable.zip`, `scrum-portable.tar.gz` | Everything else. Needs [Java 25 or newer](https://adoptium.net) |
 
 ## Options
