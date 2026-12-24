@@ -25,13 +25,36 @@ Java from there on. The CI also tests on the newest Java.
    Sooner: `gh workflow run sync-releases.yml -R janvanwassenhove/mITyJohn`, and when that is done
    `gh workflow run deploy.yml -R janvanwassenhove/mITyJohn`.
 
+9. Optional: update winget and Homebrew, as described below.
+
 A version with a suffix, such as `2.2.0-rc.1`, becomes a pre-release. The installers skip it unless you ask for it.
+
+## Installers
+
+The workflows make the setup wizard for Windows (Inno Setup, in `packaging/windows`), the `.deb` and `.rpm`
+(`packaging/linux.sh`) and the `.pkg` (`packaging/macos.sh`). They install, run, upgrade and remove each one, and publish
+nothing when that fails. The CI does the same for every pull request, except for the Mac.
+
+They are not signed. With a certificate, sign the `.exe` after `build.ps1` and use `productsign` and `notarytool` for
+the `.pkg`.
+
+## winget and Homebrew
+
+Every release has a `package-managers.zip` with files that are ready to use. They have to be sent by hand, from your own account:
+
+- **winget:** `winget validate <folder>`, and then send the `winget` folder as a pull request to
+  [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), in `manifests/j/janvanwassenhove/SCRUM/<version>`.
+  Microsoft reviews it. After that `winget install janvanwassenhove.SCRUM` works.
+- **Homebrew:** put `scrum-language.rb` in the folder `Formula` of a repository named `homebrew-scrum`. After that
+  `brew install janvanwassenhove/scrum/scrum-language` works. It uses the Java of Homebrew, on every Mac and on Linux.
+
+Do not mention these commands in the installation guide before they work.
 
 ## The Mac package
 
 The release does not wait for a Mac, because GitHub sometimes has none available. After publishing, the
-[Mac package](../.github/workflows/release-mac.yml) workflow builds that package, adds it to the release with its
-checksum, and removes the sentence about it from the release notes. Until then the installer uses the portable version
+[Mac package](../.github/workflows/release-mac.yml) workflow builds the `.tar.gz` and the `.pkg`, adds them to the release with
+their checksums, and removes the sentence about it from the release notes. Until then the installer uses the portable version
 on a Mac, which needs Java.
 
 Did it fail with *The job was not acquired by Runner*? Then there was no Mac. Try again later:

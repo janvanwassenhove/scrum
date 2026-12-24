@@ -14,7 +14,7 @@ try() { # image, install, install again, remove
 }
 try debian:stable-slim "dpkg -i /release/scrum-linux-$cpu.deb" "dpkg -i /release/scrum-linux-$cpu.deb" "dpkg -r scrum-language" &
 deb=$!
-try fedora:latest "rpm -i /release/scrum-linux-$cpu.rpm" "rpm -U --replacepkgs /release/scrum-linux-$cpu.rpm" "rpm -e scrum-language" &
+try fedora:latest "dnf install -y -q /release/scrum-linux-$cpu.rpm" "dnf reinstall -y -q /release/scrum-linux-$cpu.rpm" "dnf remove -y -q scrum-language" &
 rpm=$!
 wait $deb
 wait $rpm

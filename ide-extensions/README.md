@@ -9,7 +9,7 @@ This directory contains IDE extensions for the SCRUM programming language.
 Located in `vscode-scrum/`
 
 **Features:**
-- Syntax highlighting for `.scrum` files
+- Syntax highlighting for `.scrum` files, with acceptance criteria
 - Code folding for Sprint/Story blocks
 - Auto-closing brackets and quotes
 - Comment toggling (Ctrl+/)

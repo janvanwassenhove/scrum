@@ -24,29 +24,37 @@ depends on one vendor to run it.
 - Every impediment shows the file, the line and the code, and says what to do
 - `--validate` finds the same mistakes as a run
 
-## Next: 2.2 (spring 2027, Java 28)
+## Ready for 2.2 (spring 2027, Java 28)
 
-The thinking behind the larger items is in the [design notes](docs/DESIGN-NEXT.md).
+Built and on master, waiting for the release. The remaining work is Java 28 and new models.
 
 EPIC "Stories that belong together"
-- Clear agreements between stories: what a story can see, and exactly the answers it asks for after `USING`
+- A story sees what it gets, its own names and what its epic shares, and gets exactly the answers it asks for
 - `NEW Epic USING [ ... ]`, names with spaces, and an impediment for two stories with the same name
-- Check every story, epic and link before the first line runs, and say so when a program has nothing to run
+- Sprint planning: every name, story, epic and link is checked before the first line runs, and everything is reported at once
 
 EPIC "Trustworthy intents"
-- Remember generated code next to the program, so that an unchanged intent gives the same code without asking again
-- Optionally give the provider the rest of the story as context, so that it knows the variables
-- `scrum --rehearse`: try a program in a safe, simulated environment with prepared answers and limits
-- Tests in the language: `ACCEPTANCE CRITERIA` with `GIVEN`, `WHEN` and `THEN`, run by `scrum --test`
+- Generated code is remembered next to the program. An unchanged intent gives the same code without asking again
+- Optionally the provider sees the story around the intent, so that it knows the names
+- `scrum --rehearse`: prepared answers, and limits on steps, time and size
+- `ACCEPTANCE CRITERIA` with `GIVEN`, `WHEN` and `THEN`, checked by `scrum --test`
 
 EPIC "A real installer kit"
-- A setup program for Windows and packages for macOS and Linux, with a wizard, upgrade, repair and removal
-- `scrum --setup` to choose AI providers, and opening `.scrum` files with a double click
-- `winget install` and `brew install`
+- A setup wizard for Windows, a `.pkg` for macOS, and a `.deb` and `.rpm` for Linux
+- `scrum --setup` to choose AI providers, and running `.scrum` files with a double click on Windows
+- Files for `winget` and Homebrew with every release. Sending them in starts after the release
 
 EPIC "Small things that annoy"
 - Names with accents, double quotes inside a text, and backlogs over more than one line
 - Exact decimals, so that `0.1 + 0.2` is `0.3`
+
+### Moving to 2.2
+
+Some programs relied on things that were never agreed. `scrum --validate` finds nearly all of them:
+
+- A story that used a name of the program or of the story that ran it: pass it with `USING`
+- A story or epic that got too few or too many answers: give exactly what it asks for
+- Two stories or epics with the same name: rename one
 
 ## Later: 3.0 (autumn 2027, Java 29 LTS)
 
@@ -67,7 +75,7 @@ EPIC "The whole backlog"
 - Read and write files, JSON and web services, always with explicit permission from whoever runs the program
 
 EPIC "Installed everywhere"
-- Signed Windows and macOS packages, `.deb`, `.rpm` and SDKMAN
+- Signed Windows and macOS packages, a package repository for Linux, and SDKMAN
 - A smaller, faster start with an ahead-of-time cache or a native executable
 
 ## Ideas without a sprint

@@ -2,6 +2,33 @@
 
 No Java and no administrator rights needed: SCRUM brings its own Java (about 20 MB to download).
 
+## With a wizard
+
+From version 2.2. Download the file for your computer from the
+[latest release](https://github.com/janvanwassenhove/scrum/releases/latest) and open it:
+
+| File | For |
+|---|---|
+| `scrum-setup-windows-x64.exe` | Windows, also on ARM. Only for you, or for everyone on the computer |
+| `scrum-macos-arm64.pkg` | Macs with Apple silicon. Can follow some hours after a release |
+| `scrum-linux-x64.deb`, `scrum-linux-arm64.deb` | Debian, Ubuntu: `sudo apt install ./scrum-linux-x64.deb` |
+| `scrum-linux-x64.rpm`, `scrum-linux-arm64.rpm` | Fedora, openSUSE: `sudo dnf install ./scrum-linux-x64.rpm` |
+
+On Windows the wizard also lets you run `.scrum` files with a double click. The window stays open until you press a key.
+
+The files are not signed yet, because that needs paid certificates. Windows shows *Windows protected your PC*: choose
+*More info* and *Run anyway*. On a Mac, open *System Settings*, *Privacy & Security* and choose *Open Anyway*. The
+checksum of every file is in `SHA256SUMS.txt`.
+
+**Upgrade or repair:** open the newer file, or the same one again. **Remove:** in *Installed apps* on Windows, with
+`sudo apt remove scrum-language` or `sudo dnf remove scrum-language`, and on a Mac with:
+
+```sh
+sudo rm -rf /usr/local/scrum /usr/local/bin/scrum && sudo pkgutil --forget com.mityjohn.scrum
+```
+
+## With one command
+
 **Windows**, in PowerShell:
 
 ```powershell
@@ -54,7 +81,7 @@ curl -fsSL https://github.com/janvanwassenhove/scrum/releases/latest/download/in
 
 ## Uninstall
 
-Run `installers\uninstall.bat` or `installers/install.sh --uninstall` in the folder where SCRUM is installed. Your own
+Did you use the wizard? See [above](#with-a-wizard). Otherwise run `installers\uninstall.bat` or `installers/install.sh --uninstall` in the folder where SCRUM is installed. Your own
 files in that folder and your settings in `~/.scrum` are kept.
 
 ## Coming from SCRUM 2.0 or older
@@ -76,9 +103,12 @@ development/scrum.sh development/examples/HelloWorld.scrum     # Windows: develo
 packaging/bundle.sh linux-x64                                   # optional: an SDK with Java inside
 ```
 
+After `bundle.sh`, `packaging/linux.sh x64`, `packaging/macos.sh arm64` or `packaging/windows/build.ps1` makes the installer.
+
 ## Troubleshooting
 
 - **`scrum` is not found**: open a new terminal. An editor with a built-in terminal needs a restart.
 - **`UnsupportedClassVersionError`**: you use the portable version with an older Java. Use the file for your computer,
   or install Java 25 or newer.
-- **An old version starts**: `where scrum` (Windows) or `which -a scrum` shows which one comes first in your PATH.
+- **An old version starts**: `where scrum` (Windows) or `which -a scrum` shows which one comes first in your PATH. Did you
+  install SCRUM both with the command and with a `.deb`, `.rpm` or `.pkg`? Remove one of them.

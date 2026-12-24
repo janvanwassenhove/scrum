@@ -27,9 +27,12 @@ $command = (Get-Item 'HKCU:\Software\Classes\SCRUM.Program\shell\open\command').
 Assert ((Get-Item 'HKCU:\Software\Classes\.scrum').GetValue('') -eq 'SCRUM.Program') '.scrum files belong to SCRUM'
 $program = Join-Path ([IO.Path]::GetTempPath()) 'double click & test.scrum'
 Set-Content $program 'SAY "from a double click"'
-# Runs exactly what Windows runs. Input from "nul" ends the pause.
-$output = cmd /d /s /c "$($command.Replace('%1', $program)) < nul"
-Assert (($output -join "`n") -match 'from a double click') 'a double click runs the program'
+# Runs exactly what Windows runs. The empty input ends the pause.
+$temp = [IO.Path]::GetTempPath()
+Set-Content "$temp\empty.txt" $null
+Assert ($command -match '^"([^"]+)" (.*)$') 'the command is complete'
+Start-Process $Matches[1] $Matches[2].Replace('%1', $program) -Wait -NoNewWindow -RedirectStandardInput "$temp\empty.txt" -RedirectStandardOutput "$temp\output.txt"
+Assert ((Get-Content "$temp\output.txt" -Raw) -match 'from a double click') 'a double click runs the program'
 
 Set-Content "$dir\mine.txt" 'mine'
 Set-Content "$dir\lib\old.jar" 'from an older version'
