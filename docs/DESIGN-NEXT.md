@@ -5,7 +5,7 @@ These are proposals, not features. Nothing in the examples works yet, unless it 
 
 ## Epics and stories
 
-**Ready in 2.2: clear agreements.** A story sees what it gets after `USING`, its own names, and what its epic shares. It gets
+**Done in 2.2: clear agreements.** A story sees what it gets after `USING`, its own names, and what its epic shares. It gets
 exactly what it asks for. Names are unique, and epics and stories both use `USING`. See the
 [language reference](LANGUAGE-REFERENCE.md#what-a-story-can-see). Two choices behind it:
 
@@ -36,7 +36,7 @@ epics, their stories, what depends on what, and which stories nobody uses.
 
 ## Running a program
 
-A run follows a sprint. The first three steps are ready in 2.2:
+A run follows a sprint. The first three steps are done in 2.2:
 
 1. **Refinement:** read the program and turn each `#INTENT` into code. Generated code is kept next to the program.
 2. **Planning:** check all names, links and the number of answers. Everything that is wrong is reported at once.
@@ -62,7 +62,7 @@ risks are an endless iteration and a wrong answer. That changes when programs ca
 
 | Step | What you get |
 |---|---|
-| `scrum --rehearse app.scrum` | Ready in 2.2: prepared answers for `ASK`, and limits on steps, time and size. When programs can use files, network and APIs, those are simulated here |
+| `scrum --rehearse app.scrum` | Done in 2.2: prepared answers for `ASK`, and limits on steps, time and size. When programs can use files, network and APIs, those are simulated here |
 | **SCRUM Workbench** | Our own small IDE. `scrum --workbench` opens it in the browser, from your own computer. Write, run in the rehearsal room, go through a story line by line and see the value of each name. An `#INTENT` and its code stand side by side, to accept or reject |
 | Playground | The same editor on a website, without installing anything |
 
@@ -72,7 +72,7 @@ process, because a limit inside one process is not enough for those.
 
 ## A real installer kit
 
-Ready in 2.2, see [the installation guide](SDK-INSTALLATION.md#with-a-wizard). The choices behind it:
+Done in 2.2, see [the installation guide](SDK-INSTALLATION.md#with-a-wizard). The choices behind it:
 
 - **Inno Setup instead of an `.msi`** for Windows. One file installs only for you or for everyone, without administrator
   rights when they are not needed. An `.msi` cannot do both well. It uses the same folder as the installer with one command.

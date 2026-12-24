@@ -24,9 +24,7 @@ depends on one vendor to run it.
 - Every impediment shows the file, the line and the code, and says what to do
 - `--validate` finds the same mistakes as a run
 
-## Ready for 2.2 (spring 2027, Java 28)
-
-Built and on master, waiting for the release. The remaining work is Java 28 and new models.
+## Done: 2.2 (December 2026)
 
 EPIC "Stories that belong together"
 - A story sees what it gets, its own names and what its epic shares, and gets exactly the answers it asks for
@@ -42,7 +40,7 @@ EPIC "Trustworthy intents"
 EPIC "A real installer kit"
 - A setup wizard for Windows, a `.pkg` for macOS, and a `.deb` and `.rpm` for Linux
 - `scrum --setup` to choose AI providers, and running `.scrum` files with a double click on Windows
-- Files for `winget` and Homebrew with every release. Sending them in starts after the release
+- Files for `winget` and Homebrew with every release. Sending them in is next
 
 EPIC "Small things that annoy"
 - Names with accents, double quotes inside a text, and backlogs over more than one line
@@ -55,6 +53,12 @@ Some programs relied on things that were never agreed. `scrum --validate` finds 
 - A story that used a name of the program or of the story that ran it: pass it with `USING`
 - A story or epic that got too few or too many answers: give exactly what it asks for
 - Two stories or epics with the same name: rename one
+
+## Next: 2.3 (spring 2027, Java 28)
+
+- Tested on Java 28, with new default models
+- SCRUM in `winget` and Homebrew
+- What users of 2.2 run into
 
 ## Later: 3.0 (autumn 2027, Java 29 LTS)
 
