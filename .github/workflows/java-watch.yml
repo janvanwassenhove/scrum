@@ -19,9 +19,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Compare with the latest Java
         run: |
-          releases=$(curl -fsS https://api.adoptium.net/v3/info/available_releases)
-          newest=$(jq .most_recent_feature_release <<<"$releases")
-          lts=$(jq .most_recent_lts <<<"$releases")
+          releases=$(curl -fsS https://endoflife.date/api/oracle-jdk.json | jq --arg today "$(date +%F)" 'map(select(.releaseDate <= $today))')
+          newest=$(jq 'map(.cycle | tonumber) | max' <<<"$releases")
+          lts=$(jq 'map(select(.lts) | .cycle | tonumber) | max' <<<"$releases")
           tested=$(sed -n "s/^ *java: \[\(.*\)\]/\1/p" .github/workflows/ci.yml | tr -d "' " | tr ',' '\n' | sort -n | tail -n 1)
           baseline=$(sed -n 's/.*<maven.compiler.release>\(.*\)<.*/\1/p' pom.xml)
           echo "Newest: $newest, tested: $tested. Latest LTS: $lts, baseline: $baseline."

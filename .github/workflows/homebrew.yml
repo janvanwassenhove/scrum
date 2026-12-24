@@ -1,0 +1,22 @@
+# Tries the Homebrew formula. Only when it changes, because it downloads a published release.
+name: Homebrew
+
+on:
+  pull_request:
+    paths: ['Formula/**', 'packaging/test-homebrew.sh', '.github/workflows/homebrew.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Homebrew on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - run: packaging/test-homebrew.sh
