@@ -1,0 +1,7 @@
+#!/bin/sh
+# An upgrade replaces what the SDK put there. Everything else in the folder stays.
+dir=/usr/local/scrum
+[ -f "$dir/lib/scrum.jar" ] || exit 0
+for item in bin lib runtime examples docs LICENSE README.md ROADMAP.md; do
+    rm -rf "${dir:?}/$item"
+done

@@ -30,6 +30,12 @@ public class TokensStack {
 		throw unexpected(Stream.of(ArrayUtils.addFirst(types, type)).map(TokensStack::describe).collect(Collectors.joining(" or ")));
 	}
 
+	/** Is the token after the next one this, on the same line? */
+	public boolean isFollowedBy(TokenType type, String value) {
+		return hasNext() && position + 1 < tokens.size() && tokens.get(position + 1).getType() == type
+				&& tokens.get(position + 1).getValue().equals(value);
+	}
+
 	public void back() {
 		position--;
 	}

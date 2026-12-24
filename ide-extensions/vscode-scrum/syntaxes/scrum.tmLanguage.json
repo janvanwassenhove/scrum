@@ -13,6 +13,9 @@
       "include": "#api-definitions"
     },
     {
+      "include": "#acceptance-criteria"
+    },
+    {
       "include": "#story-definitions"
     },
     {
@@ -87,6 +90,59 @@
         }
       ]
     },
+    "acceptance-criteria": {
+      "patterns": [
+        {
+          "name": "meta.criteria.scrum",
+          "begin": "\\bACCEPTANCE CRITERIA\\b",
+          "end": "\\bEND OF CRITERIA\\b",
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.control.criteria.scrum"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "keyword.control.criteria.scrum"
+            }
+          },
+          "patterns": [
+            {
+              "match": "^\\s*(GIVEN ANSWER|GIVEN|WHEN|THEN SAYS|THEN|AND SAYS|AND ANSWER|AND)\\b",
+              "captures": {
+                "1": {
+                  "name": "keyword.control.criteria.scrum"
+                }
+              }
+            },
+            {
+              "include": "#comments"
+            },
+            {
+              "include": "#story-definitions"
+            },
+            {
+              "include": "#control-structures"
+            },
+            {
+              "include": "#keywords"
+            },
+            {
+              "include": "#operators"
+            },
+            {
+              "include": "#strings"
+            },
+            {
+              "include": "#numbers"
+            },
+            {
+              "include": "#variables"
+            }
+          ]
+        }
+      ]
+    },
     "story-definitions": {
       "patterns": [
         {
@@ -136,7 +192,13 @@
         {
           "name": "string.quoted.double.scrum",
           "begin": "\"",
-          "end": "\""
+          "end": "\"(?!\")|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.scrum",
+              "match": "\"\""
+            }
+          ]
         }
       ]
     },
@@ -152,7 +214,7 @@
       "patterns": [
         {
           "name": "variable.other.scrum",
-          "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b"
+          "match": "[\\p{L}_][\\p{L}\\p{M}\\p{N}_]*"
         }
       ]
     }

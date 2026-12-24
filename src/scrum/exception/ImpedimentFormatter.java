@@ -1,6 +1,7 @@
 package scrum.exception;
 
 import java.nio.charset.Charset;
+import java.util.List;
 
 /**
  * Formats Scrum-inspired impediment messages for user-friendly error reporting.
@@ -25,6 +26,8 @@ public class ImpedimentFormatter {
      * Format a runtime impediment (story execution blocker).
      */
     public static String formatRuntimeImpediment(ScrumRuntimeException ex) {
+        if (ex instanceof PlanningException planning)
+            return formatPlanning(planning);
         StringBuilder sb = new StringBuilder();
         
         sb.append(box("SCRUM IMPEDIMENT - USER STORY COULD NOT BE COMPLETED"));
@@ -72,6 +75,25 @@ public class ImpedimentFormatter {
         return sb.toString();
     }
     
+    /** Everything that is wrong in a program that did not start. */
+    private static String formatPlanning(PlanningException planning) {
+        List<ScrumRuntimeException> problems = planning.getProblems();
+        StringBuilder sb = new StringBuilder(box("SCRUM IMPEDIMENT - SPRINT PLANNING IS NOT READY"));
+        sb.append("Nothing has run yet. ").append(problems.size() == 1 ? "There is 1 impediment" : "There are " + problems.size()
+                + " impediments").append(" in ").append(planning.getFileName()).append(":\n\n");
+        for (ScrumRuntimeException problem : problems) {
+            sb.append("LINE ").append(problem.getLine());
+            if (problem.getEpicName() != null)
+                sb.append(", EPIC \"").append(problem.getEpicName()).append("\"");
+            if (problem.getStoryName() != null)
+                sb.append(", USER STORY \"").append(problem.getStoryName()).append("\"");
+            sb.append("\n    ").append(problem.getSnippet()).append("\n")
+                    .append(problem.getMessage()).append("\n")
+                    .append("IMPEDIMENT CODE: ").append(problem.getImpedimentCode()).append("\n\n");
+        }
+        return sb.toString();
+    }
+
     /**
      * Format a syntax impediment (backlog refinement blocker).
      */

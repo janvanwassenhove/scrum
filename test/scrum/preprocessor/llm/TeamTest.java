@@ -71,6 +71,24 @@ class TeamTest {
     }
 
     @Test
+    void setupKeepsTheRestOfTheFile() throws Exception {
+        Team team = team(Map.of(), "# mine", "claude.model=x", "team=grok");
+        team.saveOrder(List.of("Anthropic", "ollama"));
+        assertEquals(List.of("# mine", "claude.model=x", "team=claude,ollama"), Files.readAllLines(team.getUserFile()));
+        assertEquals("claude", names(team.assemble(null)).getFirst());
+        assertThrows(IllegalArgumentException.class, () -> team.saveOrder(List.of("nobody")));
+        assertEquals("team=claude,ollama", Files.readAllLines(team.getUserFile()).getLast());
+    }
+
+    @Test
+    void contextIsOnlySharedOnRequest() throws Exception {
+        assertFalse(team(Map.of()).sharesContext());
+        assertTrue(team(Map.of("SCRUM_CONTEXT", "story")).sharesContext());
+        assertTrue(team(Map.of(), "context=story").sharesContext());
+        assertThrows(IllegalArgumentException.class, () -> team(Map.of("SCRUM_CONTEXT", "all")).sharesContext());
+    }
+
+    @Test
     void speaksOpenAiProtocol() throws Exception {
         answers.put("/v1/chat/completions", "{\"choices\":[{\"message\":{\"content\":\"SAY 1\"}}]}");
         LLMProvider grok = team(Map.of("XAI_API_KEY", "key-1", "SCRUM_GROK_URL", url + "/v1/")).provider("grok");

@@ -39,7 +39,7 @@ As by origin being a Java Developer and because everyone has Java on his compute
 
 ## Revolutionary #INTENT: Natural Language Programming 🚀
 
-**SCRUM introduces a groundbreaking approach to programming:** the `#INTENT` construct that represents **a new level in programming languages**. Write natural language descriptions that are **automatically transformed into executable code** at compile time using Large Language Models (LLMs).
+**SCRUM introduces a groundbreaking approach to programming:** the `#INTENT` construct that represents **a new level in programming languages**. Write natural language descriptions that are **automatically transformed into executable code** before the program runs, using Large Language Models (LLMs).
 
 ### Traditional Programming vs. SCRUM #INTENT
 
@@ -64,14 +64,14 @@ USER STORY "ComputeBirthYear"
 END OF STORY
 ```
 
-**The `#INTENT` block automatically becomes fully functional SCRUM code at compile time!**
+**The `#INTENT` block automatically becomes fully functional SCRUM code before the program runs!**
 
 ### How It Works
 
 1. **Write Intent**: Describe what you want in natural language
-2. **Compile-time AI**: LLM transforms your intent into valid SCRUM syntax
-3. **Auto-validation**: Generated code is verified before execution
-4. **Seamless Execution**: Your program runs as if you wrote the code manually
+2. **Refinement**: an LLM turns your intent into SCRUM code, and SCRUM checks that it is valid
+3. **Remembered**: the code is kept next to your program, to read, change and commit. It is only asked again when the intent changes
+4. **Rehearse and test**: try it with prepared answers and limits (`scrum --rehearse`), and check your acceptance criteria (`scrum --test`)
 
 ### Your team, your choice
 
@@ -81,6 +81,7 @@ SCRUM is not tied to an AI vendor. Run a model on your own computer, use a cloud
 OpenRouter**, or [your own](docs/LLM-CONFIGURATION.md#add-your-own) in four lines of configuration.
 
 ```bash
+scrum --setup                                   # choose who may write code (from version 2.2)
 scrum --team                                    # who is ready to work?
 export SCRUM_TEAM=claude,ollama                 # ask Claude first, then a local model
 scrum --refine examples/IntentComputeBirthYear.scrum   # see the generated code before you run it
@@ -105,6 +106,25 @@ EPIC "SampleStories"
     END OF STORY
 
 END OF EPIC
+
+sample IS NEW SampleStories
+sample::HelloWorld USING []
+```
+
+### When is it done?
+
+Stories have acceptance criteria, and `scrum --test` checks them. See [Invoice.scrum](development/examples/Invoice.scrum).
+
+```SCRUM
+USER STORY "Total" USING [ amount, vat ]
+    RETURN ANSWER amount + amount * vat / 100
+END OF STORY
+
+ACCEPTANCE CRITERIA "21% is added"
+    GIVEN amount IS 100
+    WHEN total IS Total USING [ amount, 21 ]
+    THEN total = 121
+END OF CRITERIA
 ```
 
 ### Hello World with #INTENT (AI-Powered)
@@ -130,7 +150,10 @@ app::Greeting USING []
 
 ### Install
 
-No Java or administrator rights needed. The same command upgrades an existing installation (from version 2.1).
+**With a wizard** (from version 2.2): download the setup for Windows, macOS or Linux from the
+[latest release](https://github.com/janvanwassenhove/scrum/releases/latest).
+
+**With one command**: no Java or administrator rights needed. The same command upgrades an existing installation (from version 2.1).
 
 **Windows** (PowerShell)
 ```powershell
@@ -147,7 +170,8 @@ Then open a new terminal:
 ```bash
 scrum --version
 scrum --examples                 # where the examples are
-scrum --validate myprogram.scrum # check the syntax
+scrum --validate myprogram.scrum # check it
+scrum --test myprogram.scrum     # check its acceptance criteria
 scrum myprogram.scrum            # run it
 ```
 
@@ -226,7 +250,8 @@ For detailed installation instructions, manual setup, and development guides, se
 **Revolutionary AI-Powered Programming:**
 - **#INTENT blocks**: Write natural language that becomes executable code
 - **Any provider**: local models, cloud providers or a coding agent, with fallback to the next one
-- **Reviewable**: `scrum --refine` shows the generated code, and the result runs without AI
+- **Reviewable**: `scrum --refine` shows the generated code, and the remembered code runs without AI
+- **Testable**: `ACCEPTANCE CRITERIA` with `GIVEN`, `WHEN` and `THEN`, part of the language
 
 For complete syntax documentation including operators, keywords, control structures, and data types, see the [Language Reference](docs/LANGUAGE-REFERENCE.md).
 
@@ -282,6 +307,28 @@ BECAUSE:
 IMPEDIMENT CODE: SCRUM-SYNTAX-UNEXPECTED-001
 ```
 
+### Sprint Planning
+
+Before the first line runs, SCRUM checks all names, stories, epics and answers, and reports everything at once:
+
+```
+╔════════════════════════════════════════════════════════════════╗
+║  SCRUM IMPEDIMENT - SPRINT PLANNING IS NOT READY               ║
+╚════════════════════════════════════════════════════════════════╝
+
+Nothing has run yet. There are 2 impediments in billing.scrum:
+
+LINE 9
+    Creat_invoice USING [ 100 ]
+There is no USER STORY Creat_invoice. Did you mean Create_invoice?
+IMPEDIMENT CODE: SCRUM-RUNTIME-NAME-001
+
+LINE 12, USER STORY "Send"
+    SAY total
+`total` has no value here. ...
+IMPEDIMENT CODE: SCRUM-RUNTIME-NAME-001
+```
+
 ### Impediment Codes
 
 SCRUM uses structured impediment codes for different error categories:
@@ -293,6 +340,10 @@ SCRUM uses structured impediment codes for different error categories:
 - `SCRUM-RUNTIME-ITERATION-001` - Iteration errors (non-iterable values)
 - `SCRUM-RUNTIME-ITEM-001` - An item that is not in the backlog
 - `SCRUM-RUNTIME-RECURSION-001` - A USER STORY that keeps calling itself
+- `SCRUM-RUNTIME-LINK-001` - A USER STORY or EPIC that gets more or fewer answers than it asks for
+- `SCRUM-RUNTIME-LIMIT-001` - A limit of `--rehearse` or `--test` is reached
+- `SCRUM-RUNTIME-ANSWER-001` - A rehearsal has no prepared answer for an `ASK`
+- `SCRUM-ACCEPTANCE-001` - An acceptance criterion is not met
 - `SCRUM-RUNTIME-PROPERTY-001` - Property access errors
 - `SCRUM-RUNTIME-UNKNOWN-001` - Uncategorized runtime errors
 - `SCRUM-REFINEMENT-INTENT-001` - An `#INTENT` could not be turned into code
@@ -306,7 +357,7 @@ SCRUM uses structured impediment codes for different error categories:
 - `SCRUM-SYNTAX-UNKNOWN-001` - Uncategorized syntax errors
 
 When a program contains an `#INTENT`, the line number is the line in the refined program. The impediment shows the code
-of that line.
+of that line. `scrum --refine` shows the whole program.
 
 ### Debug Mode
 

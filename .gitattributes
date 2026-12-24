@@ -4,3 +4,6 @@
 *.ps1 text eol=crlf
 *.png binary
 *.jar binary
+packaging/macos/preinstall text eol=lf
+*.ico binary
+*.iss text eol=crlf

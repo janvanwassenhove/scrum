@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 /**
  * The SCRUM TEAM: which AI providers exist, and in which order they are asked.
@@ -68,7 +69,7 @@ public class Team {
      * @param programTeam the members on the program's #TEAM line, or null when it has none
      */
     public List<LLMProvider> assemble(String programTeam) {
-        String order = firstNonBlank(env.get(TEAM_ENV), env.get("SCRUM_LLM_FALLBACK_CHAIN"), env.get("SCRUM_LLM_PROVIDER"));
+        String order = chosenByEnvironment() == null ? null : env.get(chosenByEnvironment());
         boolean chosenByProgram = false;
         if (order == null && programTeam != null && !programTeam.isBlank()) {
             order = programTeam;
@@ -100,6 +101,12 @@ public class Team {
         return providers;
     }
 
+    /** The environment variable that sets the order, or null. It wins from the file. */
+    public String chosenByEnvironment() {
+        return Stream.of(TEAM_ENV, "SCRUM_LLM_FALLBACK_CHAIN", "SCRUM_LLM_PROVIDER")
+                .filter(name -> firstNonBlank(env.get(name)) != null).findFirst().orElse(null);
+    }
+
     /** All known member names, for "scrum --team". */
     public Set<String> memberNames() {
         Set<String> names = new TreeSet<>();
@@ -109,6 +116,16 @@ public class Team {
             }
         }
         return names;
+    }
+
+    /** May a provider see the code around an intent? Only when the user says so: it can hold more than the intent. */
+    public boolean sharesContext() {
+        String context = firstNonBlank(env.get("SCRUM_CONTEXT"), settings.getProperty("context"), "none");
+        return switch (context.toLowerCase(Locale.ROOT)) {
+            case "story" -> true;
+            case "none" -> false;
+            default -> throw new IllegalArgumentException("SCRUM_CONTEXT is '" + context + "'. Use story or none.");
+        };
     }
 
     public Path getUserFile() {
@@ -199,7 +216,34 @@ public class Team {
         return owner;
     }
 
-    private String canonicalName(String name) {
+    /** Keep the order to ask in as "team" in the user's file. The rest of that file stays as it is. */
+    public void saveOrder(List<String> order) throws IOException {
+        List<String> names = new ArrayList<>();
+        for (String name : order) {
+            String lower = name.toLowerCase(Locale.ROOT);
+            names.add(lower.equals(AUTO) ? AUTO : canonicalName(lower));
+        }
+        List<String> lines = new ArrayList<>(Files.isRegularFile(userFile) ? Files.readAllLines(userFile) : List.of());
+        String line = "team=" + String.join(",", names);
+        int existing = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).matches("\\s*team\\s*[=:].*")) {
+                existing = i; // the last one counts
+            }
+        }
+        if (existing >= 0) {
+            lines.set(existing, line);
+        } else {
+            lines.add(line);
+        }
+        if (userFile.toAbsolutePath().getParent() != null) {
+            Files.createDirectories(userFile.toAbsolutePath().getParent());
+        }
+        Files.write(userFile, lines);
+        settings.setProperty("team", String.join(",", names));
+    }
+
+    public String canonicalName(String name) {
         if (name.equals(GENERIC_MEMBER) || memberNames().contains(name)) {
             return name;
         }

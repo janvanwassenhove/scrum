@@ -3,6 +3,7 @@ package scrum.statement.loop;
 import scrum.context.BreakContext;
 import scrum.context.MemoryContext;
 import scrum.context.NextContext;
+import scrum.context.Rehearsal;
 import scrum.context.ReturnContext;
 import scrum.statement.CompositeStatement;
 import scrum.statement.Statement;
@@ -26,6 +27,7 @@ public abstract class AbstractLoopStatement extends CompositeStatement {
             init();
 
             while (hasNext()) {
+                Rehearsal.step();
                 preIncrement();
 
                 // isolated memory scope for each iteration

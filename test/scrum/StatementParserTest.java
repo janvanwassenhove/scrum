@@ -254,7 +254,8 @@ class StatementParserTest {
         StatementParser.parse(tokens, statement);
 
         List<Statement> statements = statement.getStatements2Execute();
-        assertEquals(1, statements.size());
+        assertEquals(2, statements.size(), "the answers after NEW Person, and the SAY line, are read too");
+        assertEquals(SayStatement.class, statements.get(1).getClass());
 
         // 1st statement
         assertEquals(ExpressionStatement.class, statements.get(0).getClass());
@@ -274,6 +275,7 @@ class StatementParserTest {
         ClassExpression type = (ClassExpression) instanceOperator.getValue();
 
         assertEquals("Person", type.getName());
+        assertEquals(2, type.getArgumentExpressions().size());
 
         DefinitionContext.endScope();
         MemoryContext.endScope();

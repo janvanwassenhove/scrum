@@ -35,9 +35,14 @@ jobs:
             Windows)
               packaging/bundle.sh windows-x64
               powershell -NoProfile -ExecutionPolicy Bypass -File target/bundle/scrum-*/installers/install.ps1 -Dir "$RUNNER_TEMP/scrum" -NoPath
-              "$RUNNER_TEMP/scrum/bin/scrum.bat" development/examples/HelloWorld.scrum ;;
+              "$RUNNER_TEMP/scrum/bin/scrum.bat" development/examples/HelloWorld.scrum
+              pwsh packaging/windows/build.ps1 || { choco install innosetup --yes --no-progress && pwsh packaging/windows/build.ps1; }
+              pwsh packaging/windows/test.ps1 ;;
             *)
               packaging/bundle.sh linux-x64
               target/bundle/scrum-*/installers/install.sh
-              ~/.local/bin/scrum development/examples/HelloWorld.scrum ;;
+              ~/.local/bin/scrum development/examples/HelloWorld.scrum
+              command -v rpmbuild || { sudo apt-get update && sudo apt-get install -y rpm; }
+              packaging/linux.sh x64
+              packaging/test-linux.sh x64 ;;
           esac

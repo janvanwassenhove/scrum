@@ -6,6 +6,7 @@ import scrum.context.ClassInstanceContext;
 import scrum.context.ExecutionContext;
 import scrum.context.MemoryContext;
 import scrum.context.MemoryScope;
+import scrum.context.Rehearsal;
 import scrum.context.ReturnContext;
 import scrum.context.definition.ClassDefinition;
 import scrum.context.definition.DefinitionContext;
@@ -62,7 +63,10 @@ public class FunctionExpression implements Expression {
 
         try {
             //proceed function
-            return evaluate(values);
+            FunctionDefinition story = classDefinitionScope.findLocalFunction(name)
+                    .orElseThrow(() -> ScrumRuntimeException.of(ImpedimentCode.SCRUM_RUNTIME_NAME_001,
+                            "EPIC " + classDefinition.getName() + " has no USER STORY " + name));
+            return run(story, values);
         } finally {
             DefinitionContext.endScope();
             MemoryContext.endScope();
@@ -72,39 +76,70 @@ public class FunctionExpression implements Expression {
     }
 
     private Value<?> evaluate(List<Value<?>> values) {
-        //get function's definition and statement
-        FunctionDefinition definition = DefinitionContext.getScope().getFunction(name);
+        return run(DefinitionContext.getScope().getFunction(name), values);
+    }
+
+    private Value<?> run(FunctionDefinition definition, List<Value<?>> values) {
         FunctionStatement statement = definition.getStatement();
+        checkAnswers("USER STORY", name, definition.getArguments(), values.size());
+        // A story sees what it gets after USING, its own names, and what its EPIC shares.
+        ClassValue epic = definition.getEpic() == null ? null : ClassInstanceContext.getValue();
+        if (definition.getEpic() != null && (epic == null || epic.getValue() != definition.getEpic()))
+            throw ScrumRuntimeException.of(ImpedimentCode.SCRUM_RUNTIME_LINK_001, "USER STORY " + name + " belongs to EPIC "
+                    + definition.getEpic().getName() + ". Run it with a NEW " + definition.getEpic().getName() + " and `::`");
 
         if (depth >= MAX_DEPTH)
             throw ScrumRuntimeException.of(ImpedimentCode.SCRUM_RUNTIME_RECURSION_001,
                     "USER STORY \"" + name + "\" keeps calling itself. Add an IF that makes it stop.");
 
         //set new memory scope
-        MemoryContext.pushScope(MemoryContext.newScope());
+        MemoryContext.pushScope(new MemoryScope(epic == null ? null : epic.getMemoryScope()));
+        ClassInstanceContext.pushValue(epic);
+        DefinitionContext.pushScope(definition.getDefinitionScope());
         
         // Track USER STORY context
         String caller = ExecutionContext.getStoryName();
+        String callingEpic = ExecutionContext.getEpicName();
         ExecutionContext.setStoryName(definition.getName());
+        ExecutionContext.setEpicName(definition.getEpic() == null ? null : definition.getEpic().getName());
         depth++;
+        Rehearsal.storyStarts(definition.getName());
 
         try {
             //initialize function arguments
             IntStream.range(0, definition.getArguments().size()).boxed()
                     .forEach(i -> MemoryContext.getScope()
-                            .setLocal(definition.getArguments().get(i), values.size() > i ? values.get(i) : NullValue.NULL_INSTANCE));
+                            .setLocal(definition.getArguments().get(i), values.get(i)));
 
             //execute function body
             statement.execute();
 
             //obtain function result
-            return ReturnContext.getScope().getResult();
+            Value<?> result = ReturnContext.getScope().getResult();
+            return result == null ? NullValue.NULL_INSTANCE : result;
         } finally {
             // release function memory and return context
             MemoryContext.endScope();
+            ClassInstanceContext.popValue();
+            DefinitionContext.endScope();
             ReturnContext.reset();
             ExecutionContext.setStoryName(caller);
+            ExecutionContext.setEpicName(callingEpic);
             depth--;
         }
+    }
+
+    /** An impediment unless a story or epic gets exactly what it asks for. */
+    static void checkAnswers(String kind, String name, List<String> asked, int given) {
+        String problem = answersProblem(kind, name, asked, given);
+        if (problem != null)
+            throw ScrumRuntimeException.of(ImpedimentCode.SCRUM_RUNTIME_LINK_001, problem);
+    }
+
+    public static String answersProblem(String kind, String name, List<String> asked, int given) {
+        if (asked.size() == given)
+            return null;
+        return kind + " " + name + " asks for " + (asked.isEmpty() ? "nothing" : asked.size() + ": " + String.join(", ", asked))
+                + ". It gets " + given;
     }
 }

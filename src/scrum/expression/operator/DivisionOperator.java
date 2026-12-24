@@ -15,33 +15,9 @@ public class DivisionOperator extends BinaryOperatorExpression {
         Value<?> left = getLeft().evaluate();
         Value<?> right = getRight().evaluate();
         
-        if (!(left instanceof NumericValue && right instanceof NumericValue)) {
-            throw buildRuntimeException(
-                String.format("Unable to divide non-numeric values `%s` and `%s`", left, right),
-                ImpedimentCode.SCRUM_RUNTIME_TYPE_001,
-                null
-            );
-        }
-        
-        try {
-            double leftVal = ((NumericValue) left).getValue();
-            double rightVal = ((NumericValue) right).getValue();
-            
-            if (rightVal == 0) {
-                throw buildRuntimeException(
-                    "Division by zero is not allowed",
-                    ImpedimentCode.SCRUM_RUNTIME_ARITH_001,
-                    null
-                );
-            }
-            
-            return NumericValue.exact(leftVal / rightVal);
-        } catch (ArithmeticException ex) {
-            throw buildRuntimeException(
-                "Arithmetic error during division",
-                ImpedimentCode.SCRUM_RUNTIME_ARITH_001,
-                ex
-            );
-        }
+        if (left instanceof NumericValue a && right instanceof NumericValue b)
+            return a.dividedBy(b);
+        throw buildRuntimeException(String.format("Unable to divide non-numeric values `%s` and `%s`", left, right),
+                ImpedimentCode.SCRUM_RUNTIME_TYPE_001, null);
     }
 }

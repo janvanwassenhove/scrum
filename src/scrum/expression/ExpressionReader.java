@@ -12,6 +12,8 @@ import scrum.token.Token;
 import scrum.token.TokenType;
 import scrum.token.TokensStack;
 
+import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -97,11 +99,14 @@ public class ExpressionReader {
                             operand = new LogicalValue(Boolean.valueOf(value));
                             break;
                         case Text:
-                            operand = new TextValue(value);
+                            // a name with spaces: "Send invoice" USING [], NEW "Big customer"
+                            operand = !operators.isEmpty() && operators.peek() == Operator.ClassInstance ? readClassInstance(token)
+                                    : tokens.peekSameLine(TokenType.GroupDivider, "USING [") ? readFunctionInvocation(token)
+                                    : new TextValue(value);
                             break;
                         case GroupDivider:
                             if (Objects.equals(token.getValue(), "{")) {
-                                operand = readArrayInstance();
+                                operand = new ArrayExpression(readList(token, "}"));
                                 break;
                             }
                         case Null:
@@ -156,8 +161,8 @@ public class ExpressionReader {
     }
 
     private static NumericValue readNumber(Token token) {
-        double number = Double.parseDouble(token.getValue());
-        if (!NumericValue.isExact(number))
+        BigDecimal number = new BigDecimal(token.getValue());
+        if (NumericValue.isTooLarge(number))
             throw SyntaxException.at(row(token), NumericValue.tooLarge());
         return new NumericValue(number);
     }
@@ -192,62 +197,38 @@ public class ExpressionReader {
         }
     }
 
-    // read class instance: new Class[arguments]
+    // NEW Person USING [ "Ann", 45 ], the shorter NEW Person [ "Ann", 45 ], or NEW Person
     private ClassExpression readClassInstance(Token token) {
         List<Expression> arguments = new ArrayList<>();
-        if (tokens.peekSameLine(TokenType.GroupDivider, "[")) {
-
-            tokens.next(TokenType.GroupDivider, "["); //skip open square bracket
-
-            while (!tokens.peekSameLine(TokenType.GroupDivider, "]")) {
-                Expression value = ExpressionReader.readExpression(this);
-                arguments.add(value);
-
-                if (tokens.peekSameLine(TokenType.GroupDivider, ","))
-                    tokens.next();
-            }
-
-            tokens.next(TokenType.GroupDivider, "]"); //skip close square bracket
-        }
-        return new ClassExpression(token.getValue(), arguments);
+        if (tokens.peekSameLine(TokenType.GroupDivider, "USING [", "["))
+            arguments = readList(tokens.next(), "]");
+        return new ClassExpression(storyName(token.getValue()), arguments);
     }
 
-    // read function invocation: function_call[arguments]
+    // CalculateInvoice USING [ amount ]
     private FunctionExpression readFunctionInvocation(Token token) {
-        List<Expression> arguments = new ArrayList<>();
-        if (tokens.peekSameLine(TokenType.GroupDivider, "USING [")) {
-
-            tokens.next(TokenType.GroupDivider, "USING ["); //skip open square bracket
-
-            while (!tokens.peekSameLine(TokenType.GroupDivider, "]")) {
-                Expression value = ExpressionReader.readExpression(this);
-                arguments.add(value);
-
-                if (tokens.peekSameLine(TokenType.GroupDivider, ","))
-                    tokens.next();
-            }
-
-            tokens.next(TokenType.GroupDivider, "]"); //skip close square bracket
-        }
-
-        return new FunctionExpression(token.getValue(), arguments);
+        return new FunctionExpression(storyName(token.getValue()), readList(tokens.next(TokenType.GroupDivider, "USING ["), "]"));
     }
 
-    // read array instantiation: array = {1,2,3}
-    private ArrayExpression readArrayInstance() {
+    /** "Send invoice" and Send_invoice are the same name. */
+    public static String storyName(String text) {
+        return Normalizer.normalize(text.strip().replace(" ", "_"), Normalizer.Form.NFC);
+    }
+
+    /** Values with a comma between them, on one or more lines. */
+    private List<Expression> readList(Token open, String close) {
         List<Expression> values = new ArrayList<>();
-
-        while (!tokens.peekSameLine(TokenType.GroupDivider, "}")) {
-            Expression value = ExpressionReader.readExpression(this);
-            values.add(value);
-
-            if (tokens.peekSameLine(TokenType.GroupDivider, ","))
+        while (!tokens.peek(TokenType.GroupDivider, close)) {
+            if (!tokens.hasNext())
+                throw SyntaxException.at(row(open), "`" + open.getValue() + "` is never closed with `" + close + "`");
+            values.add(ExpressionReader.readExpression(this));
+            if (tokens.peek(TokenType.GroupDivider, ","))
                 tokens.next();
+            else if (!tokens.peek(TokenType.GroupDivider, close))
+                throw SyntaxException.at(tokens.previousLine(), "A `,` or `" + close + "` is missing after this value");
         }
-
-        tokens.next(TokenType.GroupDivider, "}"); //skip close square bracket
-
-        return new ArrayExpression(values);
+        tokens.next(TokenType.GroupDivider, close);
+        return values;
     }
 
     // read array value: array{index}
@@ -256,8 +237,6 @@ public class ExpressionReader {
         tokens.next(TokenType.GroupDivider, "{");
         Expression arrayIndex = ExpressionReader.readExpression(this);
         tokens.next(TokenType.GroupDivider, "}");
-
         return new ArrayValueOperator(array, arrayIndex);
     }
 }
-

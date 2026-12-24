@@ -1,5 +1,6 @@
 package scrum.statement.loop;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import scrum.context.MemoryContext;
 import scrum.expression.Expression;
@@ -11,6 +12,7 @@ import scrum.expression.value.NumericValue;
 import scrum.expression.value.Value;
 
 @RequiredArgsConstructor
+@Getter
 public class ForLoopStatement extends AbstractLoopStatement {
     private final VariableExpression variable;
     private final Expression lowerBound;

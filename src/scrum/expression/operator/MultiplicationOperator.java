@@ -1,5 +1,6 @@
 package scrum.expression.operator;
 
+import scrum.context.Rehearsal;
 import scrum.exception.ExecutionException;
 import scrum.expression.Expression;
 import scrum.expression.value.NumericValue;
@@ -19,14 +20,21 @@ public class MultiplicationOperator extends BinaryOperatorExpression {
         Value<?> right = getRight().evaluate();
         if (left == NULL_INSTANCE || right == NULL_INSTANCE) {
             throw new ExecutionException(String.format("Unable to perform multiplication for NULL values `%s`, '%s'", left, right));
-        } else if (left instanceof NumericValue && right instanceof NumericValue) {
-            return NumericValue.exact(((NumericValue) left).getValue() * ((NumericValue) right).getValue());
+        } else if (left instanceof NumericValue a && right instanceof NumericValue b) {
+            return a.times(b);
         } else if (left instanceof NumericValue) {
-            return new TextValue(right.toString().repeat(((NumericValue) left).getValue().intValue()));
+            return repeat(right, (NumericValue) left);
         } else if (right instanceof NumericValue) {
-            return new TextValue(left.toString().repeat(((NumericValue) right).getValue().intValue()));
+            return repeat(left, (NumericValue) right);
         } else {
             throw new ExecutionException(String.format("Unable to multiply non numeric values `%s` and `%s`", left, right));
         }
+    }
+
+    private static TextValue repeat(Value<?> text, NumericValue times) {
+        if (times.getValue() < 0 || times.getValue() % 1 != 0)
+            throw new ExecutionException("A text can be repeated a whole number of times, but this is `" + times + "`");
+        Rehearsal.checkSize(text.toString().length() * times.getValue());
+        return new TextValue(text.toString().repeat(times.getValue().intValue()));
     }
 }

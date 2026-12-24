@@ -9,6 +9,8 @@ scrum --team      # who is on the team, and who is ready to work
 
 ## Pick your team
 
+`scrum --setup` shows who is ready and saves your choice in `~/.scrum/team.properties`. It never asks for a key.
+
 List the members in order. If the first one is unavailable, out of quota or unable to write valid SCRUM, the next
 one gets the intent.
 
@@ -88,6 +90,7 @@ choose them. Only you can, with `SCRUM_TEAM` or your own `team.properties`.
 |---|---|
 | `SCRUM_TEAM` | Members to ask, in order. `auto` stands for the default described above |
 | `SCRUM_<MEMBER>_MODEL`, `_URL`, `_TEMPERATURE` | Override one setting of a member. No temperature is sent by default, because newer models refuse it |
+| `SCRUM_CONTEXT` | `story` also sends the code around an intent. Default: `none`. In `team.properties`: `context=story` |
 | `SCRUM_TEAM_FILE` | Another location for `team.properties` |
 | `SCRUM_LLM_TIMEOUT` | Seconds to wait for an answer (default 300). Raise it for large local models |
 
@@ -100,6 +103,12 @@ recognised, SCRUM uses `SCRUM_API_BASE_URL`, or OpenAI when that is not set.
 
 The text of your `#INTENT`, a short description of the SCRUM language, and today's date. If the answer was not valid
 SCRUM, that answer and the error are sent as well. The rest of your program is not sent.
+
+With `SCRUM_CONTEXT=story` the provider also gets the story around the intent, or the whole program when the intent is not in
+a story. It then knows the names it can use, and usually writes better code. It is off by default, because that code may hold
+more than you want to share. When it is on, a change in that code also means that the intent is asked again.
+
+Nothing is sent for an intent with [remembered code](GETTING-STARTED-INTENTS.md#3-run-it-or-look-at-the-code-first).
 
 ## Troubleshooting
 

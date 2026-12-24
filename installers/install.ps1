@@ -63,6 +63,9 @@ function Install-Scrum([string]$Dir, [string]$Version, [bool]$NoPath, [bool]$Uni
     $ProgressPreference = 'SilentlyContinue' # the progress bar makes downloads very slow in PowerShell 5.1
     $Dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Dir).TrimEnd('\')
 
+    if (Test-Path -LiteralPath "$Dir\unins000.exe") {
+        throw "SCRUM IMPEDIMENT: SCRUM in $Dir comes from the setup wizard. Remove it in Installed apps, or upgrade it with a newer scrum-setup-windows-x64.exe."
+    }
     if ($Uninstall) {
         if (-not (Test-Scrum $Dir)) { throw "SCRUM IMPEDIMENT: there is no SCRUM installation in $Dir. Use -Dir if it is somewhere else." }
         Remove-ScrumFiles $Dir

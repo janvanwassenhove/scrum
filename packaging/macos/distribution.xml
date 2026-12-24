@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>SCRUM @VERSION@</title>
+    <license file="LICENSE.txt" mime-type="text/plain"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <options customize="never" require-scripts="false" hostArchitectures="@CPU@"/>
+    <domains enable_localSystem="true"/>
+    <choices-outline><line choice="scrum"/></choices-outline>
+    <choice id="scrum" title="SCRUM"><pkg-ref id="com.mityjohn.scrum"/></choice>
+    <pkg-ref id="com.mityjohn.scrum">scrum.pkg</pkg-ref>
+</installer-gui-script>

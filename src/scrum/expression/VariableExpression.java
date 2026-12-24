@@ -11,6 +11,9 @@ import scrum.expression.value.Value;
 @RequiredArgsConstructor
 @Getter
 public class VariableExpression implements Expression, AssignExpression {
+    public static final String HINT = "Give it a value first, with IS or ASK. A name that is first used inside an IF, "
+            + "an iteration or a story only exists there.";
+
     private final String name;
 
     @Override
@@ -23,8 +26,7 @@ public class VariableExpression implements Expression, AssignExpression {
     private String hint() {
         boolean story = DefinitionContext.getScope().getAllFunctions().stream().anyMatch(f -> f.getName().equals(name));
         return story ? "It is a USER STORY: run it with " + name + " USING []"
-                : "Give it a value first, with IS or ASK. A name that is first used inside an IF, an iteration or a story "
-                + "only exists there.";
+                : HINT;
     }
 
     @Override

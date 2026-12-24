@@ -1,10 +1,16 @@
 package scrum.context.definition;
 
 import lombok.Getter;
+import lombok.Setter;
+import scrum.statement.AcceptanceCriteria;
 import scrum.exception.ImpedimentCode;
 import scrum.exception.ScrumRuntimeException;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -15,11 +21,47 @@ public class DefinitionScope {
     @Getter
     private final DefinitionScope parent;
 
+    /** The EPIC whose stories are defined here, or null. */
+    @Getter
+    @Setter
+    private ClassDefinition epic;
+    @Getter
+    private final List<AcceptanceCriteria> criteria = new ArrayList<>();
+
     public DefinitionScope(DefinitionScope parent) {
-        this.classes = new HashSet<>();
-        this.functions = new HashSet<>();
-        this.apis = new HashSet<>();
+        this.epic = parent == null ? null : parent.epic;
+        this.classes = new LinkedHashSet<>();
+        this.functions = new LinkedHashSet<>();
+        this.apis = new LinkedHashSet<>();
         this.parent = parent;
+    }
+
+    public Set<ClassDefinition> getLocalClasses() {
+        return Collections.unmodifiableSet(classes);
+    }
+
+    public Set<FunctionDefinition> getLocalFunctions() {
+        return Collections.unmodifiableSet(functions);
+    }
+
+    public Set<ApiDefinition> getLocalApis() {
+        return Collections.unmodifiableSet(apis);
+    }
+
+    /** A story of this EPIC itself. */
+    public Optional<FunctionDefinition> findLocalFunction(String name) {
+        return functions.stream().filter(t -> t.getName().equals(name)).findAny();
+    }
+
+    /** A story that can be run from here, or nothing. */
+    public Optional<FunctionDefinition> findFunction(String name) {
+        Optional<FunctionDefinition> local = findLocalFunction(name);
+        return local.isPresent() || parent == null ? local : parent.findFunction(name);
+    }
+
+    public Optional<ClassDefinition> findClass(String name) {
+        Optional<ClassDefinition> local = classes.stream().filter(t -> t.getName().equals(name)).findAny();
+        return local.isPresent() || parent == null ? local : parent.findClass(name);
     }
 
     public ClassDefinition getClass(String name) {
