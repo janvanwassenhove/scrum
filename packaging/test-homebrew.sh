@@ -8,7 +8,7 @@ name=janvanwassenhove/scrum
 
 brew tap "$name" "$PWD"
 cp Formula/scrum-language.rb "$(brew --repository "$name")/Formula/" # also when it is not committed yet
-brew style "$name"
+brew style "$name/scrum-language"
 brew install "$name/scrum-language"
 brew test "$name/scrum-language"
 "$(brew --prefix)/bin/scrum" --version

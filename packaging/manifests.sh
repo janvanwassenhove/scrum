@@ -16,15 +16,15 @@ portable=$(sum scrum-portable.tar.gz)
 
 mkdir -p "$out/winget" "$out/homebrew"
 cat >"$out/winget/$id.yaml" <<YAML
-# yaml-language-server: \$schema=https://aka.ms/winget-manifest.version.1.9.0.schema.json
+# yaml-language-server: \$schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
 PackageIdentifier: $id
 PackageVersion: $version
 DefaultLocale: en-US
 ManifestType: version
-ManifestVersion: 1.9.0
+ManifestVersion: 1.28.0
 YAML
 cat >"$out/winget/$id.installer.yaml" <<YAML
-# yaml-language-server: \$schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+# yaml-language-server: \$schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: $id
 PackageVersion: $version
 InstallerType: inno
@@ -48,10 +48,10 @@ Installers:
     Custom: /ALLUSERS
   ElevationRequirement: elevatesSelf
 ManifestType: installer
-ManifestVersion: 1.9.0
+ManifestVersion: 1.28.0
 YAML
 cat >"$out/winget/$id.locale.en-US.yaml" <<YAML
-# yaml-language-server: \$schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+# yaml-language-server: \$schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: $id
 PackageVersion: $version
 PackageLocale: en-US
@@ -69,7 +69,7 @@ Tags:
 - scrum
 ReleaseNotesUrl: $repo/releases/tag/v$version
 ManifestType: defaultLocale
-ManifestVersion: 1.9.0
+ManifestVersion: 1.28.0
 YAML
 # The portable SDK works on every Mac and on Linux, with the Java of Homebrew.
 cat >"$out/homebrew/scrum-language.rb" <<RUBY
