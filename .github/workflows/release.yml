@@ -36,6 +36,18 @@ jobs:
       - name: Add Java
         shell: bash
         run: packaging/bundle.sh ${{ matrix.platform }}
+      - name: Make and try the setup wizard
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          pwsh packaging/windows/build.ps1 || { choco install innosetup --yes --no-progress && pwsh packaging/windows/build.ps1; }
+          pwsh packaging/windows/test.ps1
+      - name: Make and try the .deb and the .rpm
+        if: runner.os == 'Linux'
+        run: |
+          command -v rpmbuild || { sudo apt-get update && sudo apt-get install -y rpm; }
+          packaging/linux.sh ${{ matrix.platform == 'linux-x64' && 'x64' || 'arm64' }}
+          packaging/test-linux.sh ${{ matrix.platform == 'linux-x64' && 'x64' || 'arm64' }}
       - name: Add the portable SDK, which needs Java on the computer
         if: matrix.platform == 'linux-x64'
         run: |
@@ -60,6 +72,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          path: source
       - uses: actions/download-artifact@v8
         with:
           path: files
@@ -67,11 +82,18 @@ jobs:
       - name: Publish
         run: |
           cd files
-          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          sha256sum *.zip *.tar.gz *.exe *.deb *.rpm > SHA256SUMS.txt
+          # Only for whoever adds the release to winget and Homebrew: docs/RELEASE-PROCESS.md
+          ../source/packaging/manifests.sh "${GITHUB_REF_NAME#v}" . ../manifests
+          (cd ../manifests && zip -r ../files/package-managers.zip .)
           cat > ../intro.md <<'NOTES'
           ## Install
 
-          No Java or administrator rights needed. It also upgrades an existing installation.
+          **Windows:** download and start `scrum-setup-windows-x64.exe`. Windows can warn about an unknown publisher:
+          choose *More info* and *Run anyway*.
+          **Linux:** install the `.deb` or `.rpm` for your computer.
+
+          Or with one command. No Java or administrator rights needed, and it also upgrades:
 
           **Windows** (PowerShell)
           ```powershell
@@ -83,8 +105,7 @@ jobs:
           curl -fsSL https://github.com/janvanwassenhove/scrum/releases/latest/download/install.sh | sh
           ```
 
-          Rather by hand? Download the file for your computer below, extract it, and run `installers/install.bat` or
-          `installers/install.sh`. The `portable` files have no Java inside and need Java 25 or newer.
+          Nothing installed? Extract the `.zip` or `.tar.gz` for your computer and start `bin/scrum`. The `portable` files have no Java inside and need Java 25 or newer.
 
           **Mac:** the package with Java inside follows later. Until then the installer uses the `portable` version, which
           needs [Java 25 or newer](https://adoptium.net).

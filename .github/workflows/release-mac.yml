@@ -31,12 +31,16 @@ jobs:
         run: mvn -B verify
       - name: Add Java
         run: packaging/bundle.sh macos-arm64
+      - name: Make and try the installer
+        run: |
+          packaging/macos.sh arm64
+          packaging/test-macos.sh arm64
       - uses: actions/upload-artifact@v7
         with:
           name: release-macos-arm64
           path: target/release/*
           if-no-files-found: error
-          retention-days: 1 # only for the next job; the release keeps the file
+          retention-days: 1 # only for the next job; the release keeps the files
 
   add:
     needs: build
@@ -54,11 +58,10 @@ jobs:
           name: release-macos-arm64
       - name: Add to the release
         run: |
-          file=scrum-macos-arm64.tar.gz
           gh release download "$TAG" --pattern SHA256SUMS.txt --output old.txt
-          { grep -v " $file\$" old.txt; sha256sum "$file"; } > SHA256SUMS.txt
-          # The checksum comes last: the installer only uses a package that is in the list.
-          gh release upload "$TAG" "$file" --clobber
+          { grep -v " scrum-macos-arm64\." old.txt; sha256sum scrum-macos-arm64.*; } > SHA256SUMS.txt
+          # The checksum comes last: the installer only uses a file that is in the list.
+          gh release upload "$TAG" scrum-macos-arm64.* --clobber
           gh release upload "$TAG" SHA256SUMS.txt --clobber
           # Remove the paragraph that says that the Mac package follows later.
           gh release view "$TAG" --json body --jq .body | tr -d '\r' | sed '/^\*\*Mac:\*\*/,/^$/d' > notes.md
