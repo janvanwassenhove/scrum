@@ -47,5 +47,6 @@ Start-Installer $entry.UninstallString.Trim('"') @() | Out-Null
 for ($i = 0; $i -lt 30 -and (Test-Path "$dir\bin"); $i++) { Start-Sleep 1 } # the uninstaller continues in a copy of itself
 Assert (-not (Test-Path "$dir\bin")) 'it can be removed'
 Assert (Test-Path "$dir\mine.txt") 'and other files stay'
+if ((Get-UserPath) -ne $before) { Write-Host "before: $before`nafter:  $(Get-UserPath)" }
 Assert ((Get-UserPath) -eq $before) 'and the PATH is as before'
 Assert (-not (Test-Path 'HKCU:\Software\Classes\SCRUM.Program')) 'and .scrum files are free again'

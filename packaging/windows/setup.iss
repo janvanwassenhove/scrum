@@ -104,6 +104,13 @@ begin
     Result := 'Environment';
 end;
 
+function TrimSemicolon(Entry: String): String;
+begin
+  Result := Entry;
+  if (Result <> '') and (Result[Length(Result)] = ';') then
+    Delete(Result, Length(Result), 1);
+end;
+
 { Works on the raw value, so that entries such as %USERPROFILE%\bin stay as they are. }
 procedure ChangePath(Bin: String; Add: Boolean);
 var
@@ -121,14 +128,12 @@ begin
   while Rest <> '' do
   begin
     P := Pos(';', Rest);
-    if P = 0 then P := Length(Rest) + 1;
-    Entry := Copy(Rest, 1, P - 1);
+    if P = 0 then P := Length(Rest);
+    Entry := Copy(Rest, 1, P);
     Delete(Rest, 1, P);
-    if (Entry <> '') and (CompareText(RemoveBackslashUnlessRoot(Entry), Bin) <> 0) then
-    begin
-      if New <> '' then New := New + ';';
+    { Everything else stays exactly as it is, also an empty entry. }
+    if CompareText(RemoveBackslashUnlessRoot(TrimSemicolon(Entry)), Bin) <> 0 then
       New := New + Entry;
-    end;
   end;
   if Add then
   begin

@@ -1,0 +1,10 @@
+Code for the intents in IntentComputeBirthYear.scrum, written by AI and remembered by SCRUM.
+You can read it, change it and commit it. "scrum --fresh IntentComputeBirthYear.scrum" asks again.
+
+=== intent e432e192c3ca2d40 by ollama on 2026-12-24
+> I want to ask the user for their current age. The input will be used to
+> calculate and display their birth year based on the current year.
+SAY "Enter your age:"
+ASK age
+birthYear IS 2026 - age
+SAY "Your birth year is " AND birthYear

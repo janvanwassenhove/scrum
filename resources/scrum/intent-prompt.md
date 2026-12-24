@@ -3,7 +3,7 @@ You write code in SCRUM, a small programming language. Translate the intent belo
 The statements are pasted inside an existing block, so:
 - Answer with the statements only. No explanation and no markdown fences.
 - Do not write EPIC or USER STORY blocks, and do not call the code you wrote.
-- Use only the syntax listed here. Nothing else exists: no functions, no library, no string escapes.
+- Use only the syntax listed here. Nothing else exists: no functions, no library, and no backslash in a text.
 
 # Syntax
 
