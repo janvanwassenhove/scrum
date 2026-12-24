@@ -14,6 +14,10 @@ public enum ImpedimentCode {
     SCRUM_RUNTIME_ITEM_001("Item that is not in the backlog"),
     SCRUM_RUNTIME_PROPERTY_001("Property access impediment"),
     SCRUM_RUNTIME_RECURSION_001("A USER STORY that keeps calling itself"),
+    SCRUM_RUNTIME_LINK_001("A USER STORY or EPIC that gets the wrong number of answers, or cannot be reached from here"),
+    SCRUM_RUNTIME_ANSWER_001("A question without a prepared answer in a rehearsal"),
+    SCRUM_RUNTIME_LIMIT_001("A rehearsal that takes too long or grows too large"),
+    SCRUM_ACCEPTANCE_001("Acceptance criteria that are not met"),
     SCRUM_RUNTIME_UNKNOWN_001("Uncategorized runtime impediment"),
     
     // Syntax impediments - backlog refinement blockers

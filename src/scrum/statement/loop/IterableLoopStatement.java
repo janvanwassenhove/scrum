@@ -1,5 +1,6 @@
 package scrum.statement.loop;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import scrum.context.MemoryContext;
 import scrum.exception.ExecutionException;
@@ -11,6 +12,7 @@ import scrum.expression.value.Value;
 import java.util.Iterator;
 
 @RequiredArgsConstructor
+@Getter
 public class IterableLoopStatement extends AbstractLoopStatement {
     private final VariableExpression variableExpression;
     private final Expression iterableExpression;

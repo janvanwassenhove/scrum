@@ -1,6 +1,7 @@
 package scrum.statement;
 
 import lombok.Getter;
+import scrum.context.Rehearsal;
 import scrum.context.ReturnContext;
 import scrum.exception.ScrumRuntimeException;
 
@@ -26,6 +27,7 @@ public class CompositeStatement implements Statement {
     /** Execute one statement; a failure becomes an impediment that knows the line. */
     protected void execute(int index) {
         try {
+            Rehearsal.step();
             statements2Execute.get(index).execute();
         } catch (RuntimeException failure) {
             throw ScrumRuntimeException.at(lines.get(index), failure);

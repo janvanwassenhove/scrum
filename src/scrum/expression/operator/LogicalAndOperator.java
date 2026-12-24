@@ -18,7 +18,7 @@ public class LogicalAndOperator extends BinaryOperatorExpression {
             return new LogicalValue(((LogicalValue) left).getValue() && ((LogicalValue) right).getValue());
         } else {
             // Support string concatenation with AND operator
-            return new TextValue(left.toString() + right.toString());
+            return TextValue.join(left, right);
         }
     }
 }

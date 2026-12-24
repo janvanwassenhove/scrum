@@ -16,5 +16,6 @@ public class ClassDefinition implements Definition {
     private final List<String> arguments;
     private final ClassStatement statement;
     private final DefinitionScope definitionScope;
+    private final int line;
 }
 

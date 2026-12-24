@@ -7,7 +7,6 @@ import scrum.expression.Expression;
 import scrum.expression.FunctionExpression;
 import scrum.expression.VariableExpression;
 import scrum.expression.value.ClassValue;
-import scrum.expression.value.ThisValue;
 import scrum.expression.value.Value;
 
 public class ClassPropertyOperator extends BinaryOperatorExpression implements AssignExpression {
@@ -18,12 +17,6 @@ public class ClassPropertyOperator extends BinaryOperatorExpression implements A
     @Override
     public Value<?> evaluate() {
         Value<?> left = getLeft().evaluate();
-
-        // access class's property via this instance
-        // this :: class_argument
-        if (left instanceof ThisValue) {
-            left = ((ThisValue) left).getValue();
-        }
 
         if (left instanceof ClassValue) {
             if (getRight() instanceof VariableExpression) {
@@ -47,12 +40,6 @@ public class ClassPropertyOperator extends BinaryOperatorExpression implements A
     @Override
     public void assign(Value<?> value) {
         Value<?> left = getLeft().evaluate();
-
-        // access class's property via this instance
-        // this :: class_argument
-        if (left instanceof ThisValue) {
-            left = ((ThisValue) left).getValue();
-        }
 
         if (left instanceof ClassValue && getRight() instanceof VariableExpression) {
             String propertyName = ((VariableExpression) getRight()).getName();

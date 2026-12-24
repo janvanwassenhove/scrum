@@ -269,6 +269,14 @@ class ScrumLanguageTest {
     }
 
     @Test
+    void invoiceExampleMeetsItsCriteria() throws Exception {
+        runScrumCodeWithoutInput(BASE_PATH + "Invoice.scrum", "Invoice for Ann: 121\nInvoice for José: 60.5\nRevenue: 181.5\n");
+        var results = new ScrumLanguage().test(Path.of(BASE_PATH + "Invoice.scrum"), 10_000, java.time.Duration.ofSeconds(5));
+        assertEquals(2, results.size());
+        results.forEach(result -> assertEquals(null, result.impediment(), result.name()));
+    }
+
+    @Test
     void teamLineIsAComment(@TempDir Path folder) throws Exception {
         Path program = folder.resolve("Team.scrum");
         Files.writeString(program, "#TEAM claude, ollama\nSAY \"no AI needed\"\n");

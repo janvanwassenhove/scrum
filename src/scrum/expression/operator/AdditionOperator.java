@@ -1,5 +1,6 @@
 package scrum.expression.operator;
 
+import scrum.context.Rehearsal;
 import scrum.expression.Expression;
 import scrum.expression.value.ArrayValue;
 import scrum.expression.value.NumericValue;
@@ -19,8 +20,8 @@ public class AdditionOperator extends BinaryOperatorExpression {
     public Value<?> evaluate() {
         Value<?> left = getLeft().evaluate();
         Value<?> right = getRight().evaluate();
-        if (left instanceof NumericValue && right instanceof NumericValue) {
-            return NumericValue.exact(((NumericValue) left).getValue() + ((NumericValue) right).getValue());
+        if (left instanceof NumericValue a && right instanceof NumericValue b) {
+            return a.plus(b);
         } else if (left instanceof ArrayValue || right instanceof ArrayValue) {
             List<Value<?>> newArray;
             if (left instanceof ArrayValue && right instanceof ArrayValue) {
@@ -33,9 +34,10 @@ public class AdditionOperator extends BinaryOperatorExpression {
                 newArray = Stream.concat(((ArrayValue) right).getValue().stream(), Stream.of(left))
                         .collect(Collectors.toList());
             }
+            Rehearsal.checkSize(newArray.size());
             return new ArrayValue(newArray);
         } else {
-            return new TextValue(left.toString() + right.toString());
+            return TextValue.join(left, right);
         }
     }
 }

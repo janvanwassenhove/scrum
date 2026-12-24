@@ -1,0 +1,43 @@
+#SPRINTGOAL Show an epic with its stories, and the acceptance criteria that say when they are done
+
+EPIC "Billing" USING [ vat ]
+
+    #REVIEW every story of this epic sees the vat and the invoices
+    invoices IS {}
+
+    USER STORY "Create invoice" USING [ customer, amount ]
+        total IS amount + amount * vat / 100
+        invoices ADDING total
+        SAY "Invoice for " AND customer AND ": " AND total
+        RETURN ANSWER total
+    END OF STORY
+
+    USER STORY "Revenue"
+        sum IS 0
+        I WANT TO ITERATE invoice FOR RANGE invoices
+            sum IS sum + invoice
+        END OF ITERATION
+        RETURN ANSWER sum
+    END OF STORY
+
+END OF EPIC
+
+#REVIEW check these with: scrum --test Invoice.scrum
+ACCEPTANCE CRITERIA "An invoice includes VAT"
+    GIVEN billing IS NEW Billing USING [ 21 ]
+    WHEN total IS billing::"Create invoice" USING [ "Ann", 19.90 ]
+    THEN total = 24.079
+    AND SAYS "Ann"
+END OF CRITERIA
+
+ACCEPTANCE CRITERIA "The revenue is the total of all invoices"
+    GIVEN billing IS NEW Billing USING [ 0 ]
+    WHEN billing::"Create invoice" USING [ "Ann", 0.1 ]
+    AND billing::"Create invoice" USING [ "Bob", 0.2 ]
+    THEN billing::Revenue USING [] = 0.3
+END OF CRITERIA
+
+billing IS NEW Billing USING [ 21 ]
+billing::"Create invoice" USING [ "Ann", 100 ]
+billing::"Create invoice" USING [ "José", 50 ]
+SAY "Revenue: " AND billing::Revenue USING []

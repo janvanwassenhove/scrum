@@ -18,6 +18,12 @@ public class ScrumRuntimeException extends ScrumLanguageException {
     private final ImpedimentCode impedimentCode;
     private final Throwable cause;
     
+    /** A copy, for {@link PlanningException}. */
+    protected ScrumRuntimeException(ScrumRuntimeException first) {
+        this(builder().epicName(first.epicName).storyName(first.storyName).fileName(first.fileName).line(first.line)
+                .snippet(first.snippet).impedimentCode(first.impedimentCode).message(first.getMessage()));
+    }
+
     private ScrumRuntimeException(Builder builder) {
         super(builder.message);
         this.epicName = builder.epicName;

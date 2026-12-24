@@ -13,13 +13,13 @@ The statements are pasted inside an existing block, so:
 - Assign: name IS expression
 - Numbers: + - * / // % and parentheses
 - Compare: = != < > <= >=    Logic: AND OR !
-- Text uses double quotes and cannot contain a double quote. Truth values are true and false.
+- Text uses double quotes. Write a double quote inside a text twice: "He said ""yes""". Truth values are true and false.
 - List: items IS { 1, 2, 3 }    Read or write one item, counting from 0: items{0}    Add: items ADDING 4
 - An item that does not exist is an error, so never read past the end of a list.
 - A name needs a value before you use it. A name first used inside an IF or an iteration does not exist after it:
   give it a value before the block.
 - Every line does something. Give a value with IS; = only compares. Only join values with an operator.
-- One statement per line. Keywords are uppercase. Variable names have letters, digits and _ only.
+- One statement per line. Keywords are uppercase. Variable names have letters, digits and _ only, and no spaces.
 - Comment on its own line: #REVIEW text
 - Return from the story: RETURN ANSWER expression
 
@@ -69,4 +69,4 @@ SAY "GreetingApi is ready"
 
 Today is {{today}}.
 
-Intent: {{intent}}
+{{context}}Intent: {{intent}}

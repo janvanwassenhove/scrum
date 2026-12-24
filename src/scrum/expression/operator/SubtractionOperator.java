@@ -19,8 +19,8 @@ public class SubtractionOperator extends BinaryOperatorExpression {
         Value<?> right = getRight().evaluate();
         if (left == NULL_INSTANCE || right == NULL_INSTANCE) {
             throw new ExecutionException(String.format("Unable to perform subtraction for NULL values `%s`, '%s'", left, right));
-        } else if (left instanceof NumericValue && right instanceof NumericValue) {
-            return NumericValue.exact(((NumericValue) left).getValue() - ((NumericValue) right).getValue());
+        } else if (left instanceof NumericValue a && right instanceof NumericValue b) {
+            return a.minus(b);
         } else {
             return new TextValue(left.toString().replace(right.toString(), ""));
         }

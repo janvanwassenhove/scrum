@@ -25,6 +25,7 @@ import scrum.token.TokensStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
 
 @RequiredArgsConstructor
@@ -75,8 +76,10 @@ public class StatementParser {
             return false;
         if (tokens.peek(TokenType.Operator, TokenType.Variable, TokenType.This))
             return true;
+        if (tokens.peek(TokenType.Text)) // "Send invoice" USING []
+            return tokens.isFollowedBy(TokenType.GroupDivider, "USING [");
         if (tokens.peek(TokenType.Keyword)) {
-            return !tokens.peek(TokenType.Keyword, "ELSE", "ELSEIF","end", "END OF STORY", "END OF EPIC", "END IF", "END OF ITERATION", "END OF API", "END OF ENDPOINT", "END WHEN", "#END INTENT");
+            return !tokens.peek(TokenType.Keyword, "ELSE", "ELSEIF","end", "END OF STORY", "END OF EPIC", "END IF", "END OF ITERATION", "END OF API", "END OF ENDPOINT", "END WHEN", "END OF CRITERIA", "WHEN", "#END INTENT");
         }
         return false;
     }
@@ -94,9 +97,10 @@ public class StatementParser {
 
     private void parseExpression() {
         line = tokens.line();
-        Token token = tokens.next(TokenType.Keyword, TokenType.Variable, TokenType.This, TokenType.Operator);
+        Token token = tokens.next(TokenType.Keyword, TokenType.Variable, TokenType.This, TokenType.Operator, TokenType.Text);
         switch (token.getType()) {
             case Variable:
+            case Text:
             case Operator:
             case This:
                 parseExpressionStatement();
@@ -153,6 +157,9 @@ public class StatementParser {
                 break;
             case "I WANT TO DEFINE":
                 parseDefinition();
+                break;
+            case "ACCEPTANCE CRITERIA":
+                parseAcceptanceCriteria();
                 break;
             case "RETURN ANSWER":
                 parseReturnStatement();
@@ -220,67 +227,135 @@ public class StatementParser {
     }
 
     private void parseClassDefinition() {
-        List<String> arguments = new ArrayList<>();
-        String epicName = tokens.next(TokenType.Text).getValue().replace(" ", "_");
+        String name = ExpressionReader.storyName(tokens.next(TokenType.Text).getValue());
+        int start = line;
+        List<String> arguments = parseArguments("EPIC \"" + name + "\"");
+        checkUnique("EPIC", name, DefinitionContext.getScope().getLocalClasses().stream()
+                .filter(epic -> epic.getName().equals(name)).map(ClassDefinition::getLine).findAny());
 
-        if (tokens.peek(TokenType.GroupDivider, "USING [")) {
-
-            tokens.next(TokenType.GroupDivider, "USING ["); //skip open square bracket
-
-            while (!tokens.peek(TokenType.GroupDivider, "]")) {
-                Token argumentToken = tokens.next(TokenType.Variable);
-                arguments.add(argumentToken.getValue());
-
-                if (tokens.peek(TokenType.GroupDivider, ","))
-                    tokens.next();
-            }
-
-            tokens.next(TokenType.GroupDivider, "]"); //skip close square bracket
-        }
-
-        // add class definition
         ClassStatement classStatement = new ClassStatement();
         DefinitionScope classScope = DefinitionContext.newScope();
-        ClassDefinition classDefinition = new ClassDefinition(epicName, arguments, classStatement, classScope);
+        ClassDefinition classDefinition = new ClassDefinition(name, arguments, classStatement, classScope, start);
+        classScope.setEpic(classDefinition);
         DefinitionContext.getScope().addClass(classDefinition);
 
-        //parse class statements
         StatementParser.parse(this, classStatement, classScope);
-        close("END OF EPIC", "EPIC \"" + epicName + "\"");
+        close("END OF EPIC", "EPIC \"" + name + "\"");
     }
 
     private void parseFunctionDefinition() {
-        DefinitionContext.getScope().getParent();
-        Token type = tokens.next(TokenType.Text);
-        @SuppressWarnings("unused")
-        String userStoryName = type.getValue().replace(" ", "_");
-        List<String> arguments = new ArrayList<>();
+        String name = ExpressionReader.storyName(tokens.next(TokenType.Text).getValue());
+        int start = line;
+        List<String> arguments = parseArguments("USER STORY \"" + name + "\"");
+        DefinitionScope scope = DefinitionContext.getScope();
+        checkUnique("USER STORY", name, scope.findLocalFunction(name).map(FunctionDefinition::getLine));
 
-        if (tokens.peek(TokenType.GroupDivider, "USING [")) {
-
-            tokens.next(TokenType.GroupDivider, "USING ["); //skip open square bracket
-
-            while (!tokens.peek(TokenType.GroupDivider, "]")) {
-                Token argumentToken = tokens.next(TokenType.Variable);
-                arguments.add(argumentToken.getValue());
-
-                if (tokens.peek(TokenType.GroupDivider, ","))
-                    tokens.next();
-            }
-
-            tokens.next(TokenType.GroupDivider, "]"); //skip close square bracket
-        }
-
-        //add function definition
         FunctionStatement functionStatement = new FunctionStatement();
         DefinitionScope functionScope = DefinitionContext.newScope();
+        scope.addFunction(new FunctionDefinition(name, arguments, functionStatement, functionScope, scope.getEpic(), start));
 
-        FunctionDefinition functionDefinition = new FunctionDefinition(type.getValue(), arguments, functionStatement, functionScope);
-        DefinitionContext.getScope().addFunction(functionDefinition);
-
-        //parse function statements
         StatementParser.parse(this, functionStatement, functionScope);
-        close("END OF STORY", "USER STORY \"" + type.getValue() + "\"");
+        close("END OF STORY", "USER STORY \"" + name + "\"");
+    }
+
+    /** The names after USING in the first line of an EPIC or USER STORY. */
+    private List<String> parseArguments(String block) {
+        List<String> arguments = new ArrayList<>();
+        if (!tokens.peek(TokenType.GroupDivider, "USING ["))
+            return arguments;
+        tokens.next(TokenType.GroupDivider, "USING [");
+        while (!tokens.peek(TokenType.GroupDivider, "]")) {
+            String argument = tokens.next(TokenType.Variable).getValue();
+            if (arguments.contains(argument))
+                throw SyntaxException.at(line, block + " asks for `" + argument + "` twice");
+            arguments.add(argument);
+            if (tokens.peek(TokenType.GroupDivider, ","))
+                tokens.next();
+        }
+        tokens.next(TokenType.GroupDivider, "]");
+        return arguments;
+    }
+
+    private void checkUnique(String kind, String name, Optional<Integer> earlier) {
+        if (earlier.isPresent())
+            throw SyntaxException.at(line, "There already is " + (kind.startsWith("E") ? "an " : "a ") + kind + " \"" + name
+                    + "\" on line " + earlier.get() + ". Give one of them another name");
+    }
+
+    /**
+     * ACCEPTANCE CRITERIA "name", lines that start with GIVEN, WHEN, THEN or AND, END OF CRITERIA.
+     * These words only have a meaning here, so a program can still use them as names.
+     */
+    private void parseAcceptanceCriteria() {
+        String name = tokens.next(TokenType.Text).getValue();
+        String block = "ACCEPTANCE CRITERIA \"" + name + "\"";
+        DefinitionScope scope = DefinitionContext.getScope();
+        if (scope.getParent() != null)
+            throw SyntaxException.at(line, "ACCEPTANCE CRITERIA belong outside every EPIC, USER STORY and other block");
+        int start = line;
+        AcceptanceCriteria criteria = new AcceptanceCriteria(name, start);
+        StatementParser steps = new StatementParser(tokens, scanner, criteria);
+        String kind = null;
+        boolean checks = false;
+        while (!tokens.peek(TokenType.Keyword, "END OF CRITERIA")) {
+            if (!tokens.hasNext())
+                throw SyntaxException.at(start, block + " has no END OF CRITERIA");
+            steps.line = tokens.line();
+            Token word = tokens.next();
+            if (!(word.getValue().equals("AND") && kind != null))
+                kind = word.getValue();
+            if (tokens.peekSameLine(TokenType.LineBreak) || !tokens.hasNext())
+                throw SyntaxException.at(steps.line, "There is nothing after " + word.getValue());
+            switch (kind) {
+                case "GIVEN" -> {
+                    if (!steps.parsePreparedAnswer())
+                        steps.parseStep();
+                }
+                case "WHEN" -> steps.parseStep();
+                case "THEN" -> {
+                    checks = true;
+                    boolean says = steps.nextIsWord("SAYS");
+                    steps.add(new ThenStatement(ExpressionReader.readExpression(tokens), says));
+                }
+                default -> throw SyntaxException.at(steps.line,
+                        "A line in ACCEPTANCE CRITERIA starts with GIVEN, WHEN, THEN or AND, not with `" + kind + "`");
+            }
+            if (tokens.hasNext() && tokens.line() == steps.line && steps.line > 0)
+                throw SyntaxException.at(steps.line, "Unexpected `" + tokens.next().getValue() + "` at the end of this line");
+        }
+        tokens.next(TokenType.Keyword, "END OF CRITERIA");
+        if (!checks)
+            throw SyntaxException.at(start, block + " has no THEN, so there is nothing to check");
+        scope.getCriteria().add(criteria);
+    }
+
+    private void parseStep() {
+        if (!hasNextStatement())
+            throw SyntaxException.at(line, "There is no statement after GIVEN, WHEN or AND");
+        parseExpression();
+    }
+
+    /** GIVEN ANSWER age IS 30 */
+    private boolean parsePreparedAnswer() {
+        if (!nextIsWord("ANSWER"))
+            return false;
+        String name = tokens.next(TokenType.Variable).getValue();
+        tokens.next(TokenType.Operator, "IS");
+        add(new AnswerStatement(name, ExpressionReader.readExpression(tokens)));
+        return true;
+    }
+
+    /** Read a word such as SAYS, unless it is the name of a value: SAYS = 5. */
+    private boolean nextIsWord(String word) {
+        if (!tokens.peek(TokenType.Variable, word))
+            return false;
+        tokens.next();
+        if (tokens.peekSameLine(TokenType.Operator) && !tokens.peekSameLine(TokenType.Operator, "(", "-", "!")
+                || tokens.peekSameLine(TokenType.LineBreak) || tokens.peekSameLine(TokenType.GroupDivider)) {
+            tokens.back();
+            return false;
+        }
+        return true;
     }
 
     private void parseReturnStatement() {
@@ -292,7 +367,8 @@ public class StatementParser {
 
     private void parseLoopStatement() {
         Expression loopExpression = ExpressionReader.readExpression(tokens);
-        if (loopExpression instanceof OperatorExpression || loopExpression instanceof VariableExpression) {
+        if (loopExpression instanceof OperatorExpression || loopExpression instanceof VariableExpression
+                || loopExpression instanceof FunctionExpression || loopExpression instanceof LogicalValue) {
             AbstractLoopStatement loopStatement;
 
             if (loopExpression instanceof VariableExpression && tokens.peek(TokenType.Keyword, "FOR RANGE")) {
@@ -332,6 +408,8 @@ public class StatementParser {
             close("END OF ITERATION", "This iteration");
 
             add(loopStatement);
+        } else {
+            throw SyntaxException.at(line, "I WANT TO ITERATE needs a name with FOR RANGE, or a condition");
         }
 
     }

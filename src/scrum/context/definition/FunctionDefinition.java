@@ -16,4 +16,7 @@ public class FunctionDefinition implements Definition {
     private final List<String> arguments;
     private final FunctionStatement statement;
     private final DefinitionScope definitionScope;
+    /** The EPIC this story belongs to, or null. */
+    private final ClassDefinition epic;
+    private final int line;
 }

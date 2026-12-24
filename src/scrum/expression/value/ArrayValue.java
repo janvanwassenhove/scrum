@@ -3,7 +3,6 @@ package scrum.expression.value;
 import scrum.expression.ArrayExpression;
 import scrum.expression.Expression;
 
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -42,9 +41,7 @@ public class ArrayValue extends IterableValue<List<Value<?>>> {
         if (this == o) return true;
         if (o == null) return false;
         if (getClass() != o.getClass()) return false;
-        //noinspection unchecked
-        List<Value<?>> oValue = (List<Value<?>>) o;
-        return new HashSet<>(getValue()).containsAll(oValue);
+        return getValue().equals(((ArrayValue) o).getValue());
     }
 
     @Override

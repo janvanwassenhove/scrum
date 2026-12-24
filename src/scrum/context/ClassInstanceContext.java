@@ -15,7 +15,7 @@ public class ClassInstanceContext {
     private static final Stack<ClassValue> values = new Stack<>();
 
     public static ClassValue getValue() {
-        return values.peek();
+        return values.isEmpty() ? null : values.peek();
     }
 
     public static void pushValue(ClassValue instance) {

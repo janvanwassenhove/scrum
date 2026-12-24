@@ -1,5 +1,6 @@
 package scrum.expression.operator;
 
+import scrum.context.Rehearsal;
 import scrum.exception.ExecutionException;
 import scrum.expression.Expression;
 import scrum.expression.value.ArrayValue;
@@ -17,6 +18,7 @@ public class ArrayAppendOperator extends BinaryOperatorExpression {
             throw new ExecutionException("ADDING only works on a backlog, but this is `" + left + "`");
         } else {
             Value<?> right = getRight().evaluate();
+            Rehearsal.checkSize(((ArrayValue) left).getValue().size() + 1);
             ((ArrayValue) left).appendValue(right);
         }
         return getLeft().evaluate();

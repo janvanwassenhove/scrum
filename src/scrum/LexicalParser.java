@@ -4,6 +4,7 @@ import scrum.exception.TokenException;
 import scrum.token.Token;
 import scrum.token.TokenType;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -103,6 +104,11 @@ public class LexicalParser {
                 if (tokenType != TokenType.Whitespace) {
                     // group(1) is used to get text literal without double quotes
                     String value = matcher.groupCount() > 0 ? matcher.group(1) : matcher.group();
+                    if (tokenType == TokenType.Text) {
+                        value = value.replace("\"\"", "\"");
+                    } else if (tokenType == TokenType.Variable) {
+                        value = Normalizer.normalize(value, Normalizer.Form.NFC); // é can be one or two characters
+                    }
                     Token token = Token.builder().type(tokenType).value(value).row(row).build();
                     tokens.add(token);
                 }
