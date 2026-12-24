@@ -309,13 +309,15 @@ class ScrumLanguageTest {
     /** Needs a running Ollama; asks a real model, so it only runs with SCRUM_LIVE_TESTS=true. */
     @Test
     @EnabledIfEnvironmentVariable(named = "SCRUM_LIVE_TESTS", matches = "true")
-    void intentWithRealModelTest() throws Exception {
+    void intentWithRealModelTest(@TempDir Path directory) throws Exception {
+        // A copy: the generated code is remembered next to the program, and the next test has to ask again.
+        Path program = Files.copy(Paths.get(INTENT_COMPUTE_BIRTH_YEAR_SCRUM), directory.resolve("age.scrum"));
         try (InputStream in = new ByteArrayInputStream("30\n".getBytes());
              ByteArrayOutputStream baos = new ByteArrayOutputStream();
              PrintStream out = new PrintStream(baos)) {
             System.setIn(in);
             System.setOut(out);
-            new ScrumLanguage().execute(Paths.get(INTENT_COMPUTE_BIRTH_YEAR_SCRUM));
+            new ScrumLanguage().execute(program);
             String birthYear = String.valueOf(java.time.LocalDate.now().getYear() - 30);
             assertTrue(baos.toString().contains(birthYear), baos.toString());
         }

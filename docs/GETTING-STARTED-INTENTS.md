@@ -57,6 +57,8 @@ SAY "You were born in " AND 2026 - age
 - **Read it** before you run the program for real. Better code? Change it there, below the lines with `>`.
 - **Commit it** together with the program. Then everyone runs the same code, and nobody else needs an AI provider.
 - **Not good?** `scrum --fresh birthyear.scrum` asks again for every intent.
+- **Watch for dates.** Code such as `2026 - age` is right today and wrong next year. Ask for the current year in the intent,
+  or use `--fresh` in the new year.
 
 `scrum --refine birthyear.scrum > plain.scrum` still gives you one ordinary program without intents.
 
