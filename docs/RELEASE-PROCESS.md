@@ -15,7 +15,7 @@ Java from there on. The CI also tests on the newest Java.
 2. Merge the Dependabot pull requests. Lombok usually needs an update for a new Java.
 3. Check the default models in [team.properties](../resources/scrum/team.properties). Providers retire them often.
    With a model in Ollama, `SCRUM_LIVE_TESTS=true mvn test` also tries a real one.
-4. Update [ROADMAP.md](../ROADMAP.md).
+4. Update [ROADMAP.md](../ROADMAP.md), and check that the documentation describes everything that changed. Run the examples in it.
 5. Optional: start the *Release SDK* workflow by hand on GitHub. That is a dry run on all platforms.
 6. Run `release.bat 2.2.0`. It sets the version, builds, tests, commits, tags and, after your confirmation, pushes.
    The tag starts the workflow that publishes the release.

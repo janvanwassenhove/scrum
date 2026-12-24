@@ -15,6 +15,8 @@ scrum [OPTION] <filename>
 | `scrum --version` | `-v` | Show the version of SCRUM and Java |
 | `scrum --help` | `-h` | Show the options |
 
+A program with a syntax error does not run at all, not even the lines before the error.
+
 The exit code is 0 when everything went well and 1 when there was an impediment. Programs, code and lists go to stdout;
 impediments and progress go to stderr. That makes this work:
 
@@ -24,7 +26,8 @@ scrum --refine app.scrum > app-refined.scrum
 
 ## In a build pipeline
 
-`--validate` stops the build when a program has a syntax error:
+`--validate` stops the build when a program has a syntax error, with the same checks as a run. It cannot find mistakes
+that only show up while running, such as a name without a value:
 
 ```bash
 for file in src/*.scrum; do scrum --validate "$file" || exit 1; done

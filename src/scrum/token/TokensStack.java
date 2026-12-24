@@ -7,6 +7,7 @@ import scrum.exception.SyntaxException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @RequiredArgsConstructor
@@ -26,7 +27,7 @@ public class TokensStack {
 				return token;
 			}
 		}
-		throw new SyntaxException(String.format("After `%s` declaration expected any of the following lexemes `%s`", previous(), Arrays.toString(tokenTypes)));
+		throw unexpected(Stream.of(ArrayUtils.addFirst(types, type)).map(TokensStack::describe).collect(Collectors.joining(" or ")));
 	}
 
 	public void back() {
@@ -48,11 +49,12 @@ public class TokensStack {
 				return token;
 			}
 		}
-		throw new SyntaxException(String.format("After `%s` declaration expected `%s, %s` lexeme", previous(), type, value));
+		throw unexpected(Stream.of(ArrayUtils.addFirst(values, value)).map(v -> "`" + v + "`").collect(Collectors.joining(" or ")));
 	}
 
 	public Token next() {
-		skipEmptyTokens();
+		if (!hasNext())
+			throw unexpected("more code");
 		return tokens.get(position++);
 	}
 
@@ -84,8 +86,39 @@ public class TokensStack {
 		return false;
 	}
 
-	private Token previous() {
-		return tokens.get(position - 1);
+	private SyntaxException unexpected(String expected) {
+		skipEmptyTokens();
+		String found = position < tokens.size() ? "`" + tokens.get(position).getValue() + "`" : "the end of the program";
+		return SyntaxException.at(line(), "Expected " + expected + " but found " + found);
+	}
+
+	/** The line of the next token, or of the last one at the end of the program. */
+	public int line() {
+		for (int i = Math.min(position, tokens.size() - 1); i >= 0; i--) {
+			Token token = tokens.get(i);
+			if (token.getRow() != null && (i == position || !EMPTY_TOKENS.contains(token.getType())))
+				return token.getRow();
+		}
+		return -1;
+	}
+
+	/** The line of the last token that was read. */
+	public int previousLine() {
+		for (int i = Math.min(position, tokens.size()) - 1; i >= 0; i--) {
+			if (tokens.get(i).getRow() != null && !EMPTY_TOKENS.contains(tokens.get(i).getType()))
+				return tokens.get(i).getRow();
+		}
+		return -1;
+	}
+
+	private static String describe(TokenType type) {
+		return switch (type) {
+			case Text -> "a text in double quotes";
+			case Variable -> "a name";
+			case Numeric -> "a number";
+			case Keyword -> "a keyword";
+			default -> type.name().toLowerCase();
+		};
 	}
 
 	private void skipEmptyTokens() {

@@ -1,6 +1,7 @@
 package scrum.exception;
 
 import lombok.Getter;
+import scrum.context.ExecutionContext;
 
 /**
  * Runtime exception for Scrum-inspired error reporting.
@@ -11,9 +12,9 @@ public class ScrumRuntimeException extends ScrumLanguageException {
     private final String epicName;
     private final String storyName;
     private final String fileName;
-    private final int line;
+    private int line;
     private final int column;
-    private final String snippet;
+    private String snippet;
     private final ImpedimentCode impedimentCode;
     private final Throwable cause;
     
@@ -32,6 +33,32 @@ public class ScrumRuntimeException extends ScrumLanguageException {
         }
     }
     
+    /** An impediment in the story that is running now. */
+    public static ScrumRuntimeException of(ImpedimentCode code, String message, Throwable cause) {
+        ExecutionContext.Context context = ExecutionContext.get();
+        Builder builder = builder().impedimentCode(code).message(message).cause(cause);
+        if (context != null) {
+            builder.epicName(context.getEpicName()).storyName(context.getStoryName()).fileName(context.getFileName());
+        }
+        return builder.build();
+    }
+
+    public static ScrumRuntimeException of(ImpedimentCode code, String message) {
+        return of(code, message, null);
+    }
+
+    /** Turn any failure of a statement into an impediment that knows its line. The innermost statement wins. */
+    public static ScrumRuntimeException at(int line, RuntimeException failure) {
+        ScrumRuntimeException impediment = failure instanceof ScrumRuntimeException known ? known
+                : failure instanceof ExecutionException ? of(ImpedimentCode.SCRUM_RUNTIME_TYPE_001, failure.getMessage())
+                : of(ImpedimentCode.SCRUM_RUNTIME_UNKNOWN_001, "An unexpected technical impediment occurred.", failure);
+        if (impediment.line <= 0 && line > 0) {
+            impediment.line = line;
+            impediment.snippet = ExecutionContext.getSourceSnippet(line);
+        }
+        return impediment;
+    }
+
     public static Builder builder() {
         return new Builder();
     }

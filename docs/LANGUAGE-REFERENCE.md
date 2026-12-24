@@ -35,6 +35,8 @@ SampleStoriesEpic IS NEW nameOfTheEpic
 SampleStoriesEpic::nameOfTheUS USING []
 ```
 
+A story is run with `USING`, also when it needs nothing: `HelloWorld USING []`. A story may call itself, up to 10000 deep.
+
 ## Variables and Data Types
 
 ### Plain Types
@@ -46,6 +48,22 @@ _variable name_ IS _expression_
 helloWorldText IS "Hello World!"
 firstNumber IS 1
 ```
+
+A name only has a value after `IS` or `ASK`. Using it earlier is an impediment. A name that is first used inside an `IF`,
+an iteration or a story only exists there, so give it a value before the block when you need it afterwards:
+
+```SCRUM
+message IS ""
+IF 1 = 1
+    message IS "yes"
+END IF
+SAY message
+```
+
+`null` stands for "no value": `answer IS null`.
+
+Whole numbers are exact up to 9007199254740991. A calculation that goes above that is an impediment. Numbers with
+decimals can have a small rounding difference: `0.1 + 0.2` is `0.30000000000000004`.
 
 ### Arrays (Backlogs)
 
@@ -59,7 +77,8 @@ example_backlog{0} IS 5
 example_backlog ADDING 4
 ```
 
-The first item has number 0.
+The first item has number 0. Reading or writing an item that does not exist is an impediment. `ADDING` makes a backlog
+longer.
 
 ## Operators
 
@@ -86,6 +105,11 @@ The first item has number 0.
 | NOT                      | ```!```      | 8          | ```!false```                    |
 | EPIC Instance            | ```NEW```    | 8          | ```a IS NEW epicName [ 5 ]```   |
 | EPIC Property            | ```::```     | 8          | ```epicName :: storyName```     |
+
+Spaces around `-` make no difference: `a-1` is the same as `a - 1`. Dividing by zero with `/`, `//` or `%` is an impediment.
+
+Every line has to do something. `a = 5` on its own line compares and then forgets the answer, so it is an impediment; write
+`a IS 5`. Two values next to each other need an operator: `SAY "Total: " AND total`.
 
 ## Keywords
 

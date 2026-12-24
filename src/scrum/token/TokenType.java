@@ -16,7 +16,7 @@ public enum TokenType {
     Null("(null)(?=,|\\s|$)"),
     This("(this)(?=,|\\s|$)"),
     Text("\"([^\"]*)\""),
-    Operator("(\\+|-|\\*|/{1,2}|%|>=|>|<=|<{1,2}|={1,2}|IS{1,2}|!=|!|:{2}|\\(|\\)|(NEW|AND|OR|ADDING)(?=\\s|$))"),
+    Operator("(\\+|-|\\*|/{1,2}|%|>=|>|<=|<{1,2}|={1,2}|IS(?![a-zA-Z0-9_])|!=|!|:{2}|\\(|\\)|(NEW|AND|OR|ADDING)(?=\\s|$))"),
     Variable("[a-zA-Z_]+[a-zA-Z0-9_]*");
 
     private final String regex;

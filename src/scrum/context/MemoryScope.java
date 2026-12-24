@@ -25,6 +25,10 @@ public class MemoryScope {
             return NullValue.NULL_INSTANCE;
     }
 
+    public boolean contains(String name) {
+        return findScope(name) != null;
+    }
+
     public Value<?> getLocal(String name) {
         return variables.get(name);
     }

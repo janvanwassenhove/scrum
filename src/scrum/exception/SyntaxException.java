@@ -8,10 +8,10 @@ import lombok.Getter;
  */
 @Getter
 public class SyntaxException extends ScrumLanguageException {
-    private final String fileName;
+    private String fileName;
     private final int line;
     private final int column;
-    private final String snippet;
+    private String snippet;
     private final String explanation;
     private final ImpedimentCode impedimentCode;
     
@@ -36,6 +36,20 @@ public class SyntaxException extends ScrumLanguageException {
         this.impedimentCode = builder.impedimentCode;
     }
     
+    /** A problem on a line of the program. */
+    public static SyntaxException at(int line, String explanation) {
+        return builder().line(line).explanation(explanation).impedimentCode(ImpedimentCode.SCRUM_SYNTAX_UNEXPECTED_001).build();
+    }
+
+    /** Add the file and the text of the line, which the parser does not know. */
+    public SyntaxException in(String fileName, String source) {
+        this.fileName = fileName;
+        if (snippet == null && line > 0) {
+            snippet = source.lines().skip(line - 1L).findFirst().map(String::strip).orElse(null);
+        }
+        return this;
+    }
+
     public static Builder builder() {
         return new Builder();
     }

@@ -129,12 +129,7 @@ public class Scrum {
     }
 
     private static void printIntentImpediment(Exception ex) {
-        System.err.println("""
-
-                ╔════════════════════════════════════════════════════════════════╗
-                ║  SCRUM IMPEDIMENT - INTENT COULD NOT BE REFINED                ║
-                ╚════════════════════════════════════════════════════════════════╝
-                """);
+        System.err.print(ImpedimentFormatter.box("SCRUM IMPEDIMENT - INTENT COULD NOT BE REFINED"));
         System.err.println(ex instanceof java.nio.file.NoSuchFileException
                 ? "File not found: " + ex.getMessage() : ex.getMessage());
         System.err.println("\nIMPEDIMENT CODE: SCRUM-REFINEMENT-INTENT-001");
@@ -184,10 +179,12 @@ public class Scrum {
                 printIntentImpediment(ex);
                 System.exit(1);
             }
+            if (ex instanceof java.nio.file.NoSuchFileException) {
+                System.err.println("Error: file not found: " + filename);
+                System.exit(1);
+            }
             // Wrap unexpected exceptions
-            System.err.println("\n╔════════════════════════════════════════════════════════════════╗");
-            System.err.println("║  SCRUM IMPEDIMENT – UNEXPECTED TECHNICAL BLOCKER               ║");
-            System.err.println("╚════════════════════════════════════════════════════════════════╝\n");
+            System.err.print(ImpedimentFormatter.box("SCRUM IMPEDIMENT - UNEXPECTED TECHNICAL BLOCKER"));
             System.err.println("This story was blocked by an unexpected technical impediment.\n");
             System.err.println("IMPEDIMENT CODE: SCRUM-RUNTIME-UNKNOWN-001");
             System.err.println("ROOT CAUSE: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());

@@ -11,9 +11,12 @@ import scrum.context.definition.EndpointDefinition;
 import scrum.exception.SyntaxException;
 import scrum.expression.Expression;
 import scrum.expression.ExpressionReader;
+import scrum.expression.AssignExpression;
+import scrum.expression.FunctionExpression;
 import scrum.expression.VariableExpression;
-import scrum.expression.operator.OperatorExpression;
+import scrum.expression.operator.*;
 import scrum.expression.value.LogicalValue;
+import scrum.expression.value.NullValue;
 import scrum.statement.*;
 import scrum.statement.loop.*;
 import scrum.token.Token;
@@ -30,6 +33,8 @@ public class StatementParser {
     private final TokensStack tokens;
     private final Scanner scanner;
     private final CompositeStatement compositeStatement;
+    /** The line where the statement that is being read starts. */
+    private int line = -1;
 
     public static void parse(StatementParser parent, CompositeStatement compositeStatement, DefinitionScope definitionScope) {
         DefinitionContext.pushScope(definitionScope);
@@ -60,8 +65,8 @@ public class StatementParser {
             parser.parseExpression();
         }
         if (stack.hasNext()) {
-            Token token = stack.next();
-            throw new SyntaxException(String.format("Unexpected `%s` at line %d", token.getValue(), token.getRow()));
+            int line = stack.line();
+            throw SyntaxException.at(line, "Unexpected `" + stack.next().getValue() + "`: this is not the start of a statement");
         }
     }
 
@@ -76,7 +81,19 @@ public class StatementParser {
         return false;
     }
 
+    private void add(Statement statement) {
+        compositeStatement.addStatement(statement, line);
+    }
+
+    /** Read the end of a block, such as END OF STORY. */
+    private void close(String end, String block) {
+        if (!tokens.hasNext())
+            throw SyntaxException.at(line, block + " has no " + end);
+        tokens.next(TokenType.Keyword, end);
+    }
+
     private void parseExpression() {
+        line = tokens.line();
         Token token = tokens.next(TokenType.Keyword, TokenType.Variable, TokenType.This, TokenType.Operator);
         switch (token.getType()) {
             case Variable:
@@ -95,8 +112,26 @@ public class StatementParser {
     private void parseExpressionStatement() {
         tokens.back(); // go back to read an expression from the beginning
         Expression value = ExpressionReader.readExpression(tokens);
+        checkEffect(value);
         ExpressionStatement statement = new ExpressionStatement(value);
-        compositeStatement.addStatement(statement);
+        add(statement);
+    }
+
+    /** A line that only calculates something is a mistake, usually `=` instead of IS or a story without USING. */
+    private void checkEffect(Expression expression) {
+        if (expression instanceof AssignmentOperator assignment) {
+            if (!(assignment.getLeft() instanceof AssignExpression))
+                throw SyntaxException.at(line, "Only a name, a property or an item in a backlog can get a value with IS");
+        } else if (expression instanceof VariableExpression variable) {
+            throw SyntaxException.at(line, "`" + variable.getName() + "` does nothing on its own. Run a story with "
+                    + variable.getName() + " USING []");
+        } else if (!(expression instanceof ArrayAppendOperator || expression instanceof FunctionExpression
+                || expression instanceof ClassInstanceOperator
+                || expression instanceof ClassPropertyOperator property && property.getRight() instanceof FunctionExpression)) {
+            throw SyntaxException.at(line, expression instanceof EqualsOperator
+                    ? "This line compares two values but does nothing with the answer. Give a name a value with IS"
+                    : "This line does nothing with its value. Print it with SAY or keep it with IS");
+        }
     }
 
     private void parseKeywordStatement(Token token) {
@@ -135,7 +170,7 @@ public class StatementParser {
                 parseIntentBlock();
                 break;
             default:
-                throw new SyntaxException(String.format("Failed to parse a keyword: %s", token.getValue()));
+                throw SyntaxException.at(line, "`" + token.getValue() + "` cannot start a statement");
         }
     }
     @SuppressWarnings("unused")
@@ -146,13 +181,13 @@ public class StatementParser {
     private void parsePrintStatement() {
         Expression expression = ExpressionReader.readExpression(tokens);
         SayStatement statement = new SayStatement(expression);
-        compositeStatement.addStatement(statement);
+        add(statement);
     }
 
     private void parseInputStatement() {
         Token variable = tokens.next(TokenType.Variable);
         InputStatement statement = new InputStatement(variable.getValue(), scanner::nextLine);
-        compositeStatement.addStatement(statement);
+        add(statement);
     }
 
     private void parseConditionStatement() {
@@ -176,10 +211,12 @@ public class StatementParser {
 
             //add case
             conditionStatement.addCase(caseCondition, caseStatement);
+            if (!tokens.hasNext())
+                break;
         }
-        tokens.next(TokenType.Keyword, "END IF");
+        close("END IF", "This IF");
 
-        compositeStatement.addStatement(conditionStatement);
+        add(conditionStatement);
     }
 
     private void parseClassDefinition() {
@@ -209,7 +246,7 @@ public class StatementParser {
 
         //parse class statements
         StatementParser.parse(this, classStatement, classScope);
-        tokens.next(TokenType.Keyword, "END OF EPIC");
+        close("END OF EPIC", "EPIC \"" + epicName + "\"");
     }
 
     private void parseFunctionDefinition() {
@@ -243,13 +280,14 @@ public class StatementParser {
 
         //parse function statements
         StatementParser.parse(this, functionStatement, functionScope);
-        tokens.next(TokenType.Keyword, "END OF STORY");
+        close("END OF STORY", "USER STORY \"" + type.getValue() + "\"");
     }
 
     private void parseReturnStatement() {
-        Expression expression = ExpressionReader.readExpression(tokens);
+        Expression expression = tokens.peekSameLine(TokenType.LineBreak) || !tokens.hasNext()
+                ? NullValue.NULL_INSTANCE : ExpressionReader.readExpression(tokens);
         ReturnStatement statement = new ReturnStatement(expression);
-        compositeStatement.addStatement(statement);
+        add(statement);
     }
 
     private void parseLoopStatement() {
@@ -291,21 +329,21 @@ public class StatementParser {
 
             DefinitionScope loopScope = DefinitionContext.newScope();
             StatementParser.parse(this, loopStatement, loopScope);
-            tokens.next(TokenType.Keyword, "END OF ITERATION");
+            close("END OF ITERATION", "This iteration");
 
-            compositeStatement.addStatement(loopStatement);
+            add(loopStatement);
         }
 
     }
 
     private void parseBreakStatement() {
         BreakStatement statement = new BreakStatement();
-        compositeStatement.addStatement(statement);
+        add(statement);
     }
 
     private void parseNextStatement() {
         NextStatement statement = new NextStatement();
-        compositeStatement.addStatement(statement);
+        add(statement);
     }
 
     private void parseDefinition() {
@@ -418,7 +456,7 @@ public class StatementParser {
             tokens.next(TokenType.Keyword, "END WHEN");
             tokens.next(TokenType.Keyword, "END OF ENDPOINT");
             
-            compositeStatement.addStatement(executableEndpoint);
+            add(executableEndpoint);
             
             // Create endpoint definition
             @SuppressWarnings("unused")
@@ -431,7 +469,7 @@ public class StatementParser {
             
             // Create endpoint statement and add to composite
             EndpointStatement endpointStatement = new EndpointStatement(endpointName, method, path, queryParams, returnType);
-            compositeStatement.addStatement(endpointStatement);
+            add(endpointStatement);
             
             // Create endpoint definition and add to current API (if we're inside an API definition)
             List<String> queryParamsList = new ArrayList<>();
@@ -471,6 +509,6 @@ public class StatementParser {
         
         // Create the intent block statement
         IntentBlockStatement intentBlock = new IntentBlockStatement(intentText);
-        compositeStatement.addStatement(intentBlock);
+        add(intentBlock);
     }
 }

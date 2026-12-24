@@ -3,6 +3,7 @@ package scrum.expression;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import scrum.context.ClassInstanceContext;
+import scrum.context.ExecutionContext;
 import scrum.context.MemoryContext;
 import scrum.context.MemoryScope;
 import scrum.context.ReturnContext;
@@ -10,6 +11,8 @@ import scrum.context.definition.ClassDefinition;
 import scrum.context.definition.DefinitionContext;
 import scrum.context.definition.DefinitionScope;
 import scrum.context.definition.FunctionDefinition;
+import scrum.exception.ImpedimentCode;
+import scrum.exception.ScrumRuntimeException;
 import scrum.expression.value.ClassValue;
 import scrum.expression.value.NullValue;
 import scrum.expression.value.Value;
@@ -22,6 +25,10 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 @Getter
 public class FunctionExpression implements Expression {
+    /** Deep enough for real recursion; the thread in ScrumLanguage has room for it. */
+    private static final int MAX_DEPTH = 10_000;
+    private static int depth;
+
     private final String name;
     private final List<Expression> argumentExpressions;
 
@@ -50,6 +57,8 @@ public class FunctionExpression implements Expression {
         DefinitionContext.pushScope(classDefinitionScope);
         MemoryContext.pushScope(memoryScope);
         ClassInstanceContext.pushValue(classValue);
+        String epic = ExecutionContext.getEpicName();
+        ExecutionContext.setEpicName(classDefinition.getName());
 
         try {
             //proceed function
@@ -58,6 +67,7 @@ public class FunctionExpression implements Expression {
             DefinitionContext.endScope();
             MemoryContext.endScope();
             ClassInstanceContext.popValue();
+            ExecutionContext.setEpicName(epic);
         }
     }
 
@@ -66,11 +76,17 @@ public class FunctionExpression implements Expression {
         FunctionDefinition definition = DefinitionContext.getScope().getFunction(name);
         FunctionStatement statement = definition.getStatement();
 
+        if (depth >= MAX_DEPTH)
+            throw ScrumRuntimeException.of(ImpedimentCode.SCRUM_RUNTIME_RECURSION_001,
+                    "USER STORY \"" + name + "\" keeps calling itself. Add an IF that makes it stop.");
+
         //set new memory scope
         MemoryContext.pushScope(MemoryContext.newScope());
         
         // Track USER STORY context
-        scrum.context.ExecutionContext.setStoryName(definition.getName());
+        String caller = ExecutionContext.getStoryName();
+        ExecutionContext.setStoryName(definition.getName());
+        depth++;
 
         try {
             //initialize function arguments
@@ -87,7 +103,8 @@ public class FunctionExpression implements Expression {
             // release function memory and return context
             MemoryContext.endScope();
             ReturnContext.reset();
-            scrum.context.ExecutionContext.setStoryName(null);
+            ExecutionContext.setStoryName(caller);
+            depth--;
         }
     }
 }

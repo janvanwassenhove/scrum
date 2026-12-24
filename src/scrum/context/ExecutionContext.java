@@ -65,6 +65,14 @@ public class ExecutionContext {
         }
     }
     
+    public static String getEpicName() {
+        return context.get() == null ? null : context.get().getEpicName();
+    }
+
+    public static String getStoryName() {
+        return context.get() == null ? null : context.get().getStoryName();
+    }
+
     /**
      * Clear the execution context.
      */

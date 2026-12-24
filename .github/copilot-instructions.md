@@ -1,8 +1,11 @@
 # GitHub Copilot Instructions
 
 ## Documentation
-When adding new features to the SCUM programming languages, ensure that the relevant documentation is updated accordingly:
+Every change updates the documentation in the same pull request, bug fixes included when behaviour or messages change:
 - **Language Reference**: Update `docs/LANGUAGE-REFERENCE.md` with new syntax, semantics, and examples
+- **README and Command line**: Update `README.md` (error handling, impediment codes) and `docs/CLI-REFERENCE.md`
+- **Intent prompt**: Update `resources/scrum/intent-prompt.md` when syntax or rules change, otherwise AI providers write old code
+- **Roadmap**: Move finished items in `ROADMAP.md`
 - **API Definitions**: If new API-related features are added, update `docs/API-DEFINITIONS.md` with detailed explanations and usage examples
 - **IDE Extensions**: If the feature affects IDE support, update `ide-extensions/README.md` with installation instructions and feature descriptions
 - **Examples**: Add relevant code examples to the `examples/` directory demonstrating the new feature

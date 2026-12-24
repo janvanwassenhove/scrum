@@ -1,6 +1,7 @@
 package scrum.expression.operator;
 
 import scrum.exception.ExecutionException;
+import scrum.exception.ImpedimentCode;
 import scrum.expression.AssignExpression;
 import scrum.expression.Expression;
 import scrum.expression.FunctionExpression;
@@ -28,7 +29,11 @@ public class ClassPropertyOperator extends BinaryOperatorExpression implements A
             if (getRight() instanceof VariableExpression) {
                 // access class's property
                 // new ClassInstance[] :: class_argument
-                return ((ClassValue) left).getValue(((VariableExpression) getRight()).getName());
+                String property = ((VariableExpression) getRight()).getName();
+                if (((ClassValue) left).getMemoryScope().getLocal(property) == null)
+                    throw buildRuntimeException("EPIC " + ((ClassValue) left).getValue().getName() + " has no value for `" + property + "`",
+                            ImpedimentCode.SCRUM_RUNTIME_PROPERTY_001, null);
+                return ((ClassValue) left).getValue(property);
             } else if (getRight() instanceof FunctionExpression) {
                 // execute class's function
                 // new ClassInstance[] :: class_function []
@@ -36,7 +41,7 @@ public class ClassPropertyOperator extends BinaryOperatorExpression implements A
             }
         }
 
-        throw new ExecutionException(String.format("Unable to access class's property `%s``", getRight()));
+        throw notAnEpic(left);
     }
 
     @Override
@@ -52,6 +57,12 @@ public class ClassPropertyOperator extends BinaryOperatorExpression implements A
         if (left instanceof ClassValue && getRight() instanceof VariableExpression) {
             String propertyName = ((VariableExpression) getRight()).getName();
             ((ClassValue) left).setValue(propertyName, value);
+        } else {
+            throw notAnEpic(left);
         }
+    }
+
+    private RuntimeException notAnEpic(Value<?> left) {
+        return new ExecutionException("`::` needs an EPIC on its left, made with NEW, but this is `" + left + "`");
     }
 }

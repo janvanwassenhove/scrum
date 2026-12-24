@@ -1,7 +1,6 @@
 package scrum.context.definition;
 
 import lombok.Getter;
-import scrum.context.ExecutionContext;
 import scrum.exception.ImpedimentCode;
 import scrum.exception.ScrumRuntimeException;
 
@@ -102,14 +101,6 @@ public class DefinitionScope {
     }
     
     private ScrumRuntimeException buildNameException(String message) {
-        ExecutionContext.Context ctx = ExecutionContext.get();
-        return ScrumRuntimeException.builder()
-            .message(message)
-            .impedimentCode(ImpedimentCode.SCRUM_RUNTIME_NAME_001)
-            .snippet("<definition lookup>")
-            .epicName(ctx != null ? ctx.getEpicName() : null)
-            .storyName(ctx != null ? ctx.getStoryName() : null)
-            .fileName(ctx != null ? ctx.getFileName() : null)
-            .build();
+        return ScrumRuntimeException.of(ImpedimentCode.SCRUM_RUNTIME_NAME_001, message);
     }
 }

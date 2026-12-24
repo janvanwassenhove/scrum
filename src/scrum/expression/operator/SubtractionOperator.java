@@ -20,9 +20,9 @@ public class SubtractionOperator extends BinaryOperatorExpression {
         if (left == NULL_INSTANCE || right == NULL_INSTANCE) {
             throw new ExecutionException(String.format("Unable to perform subtraction for NULL values `%s`, '%s'", left, right));
         } else if (left instanceof NumericValue && right instanceof NumericValue) {
-            return new NumericValue(((NumericValue) left).getValue() - ((NumericValue) right).getValue());
+            return NumericValue.exact(((NumericValue) left).getValue() - ((NumericValue) right).getValue());
         } else {
-            return new TextValue(left.toString().replaceAll(right.toString(), ""));
+            return new TextValue(left.toString().replace(right.toString(), ""));
         }
     }
 }
