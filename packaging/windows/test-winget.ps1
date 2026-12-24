@@ -7,7 +7,8 @@ if (Test-Path $dir) { throw "$dir already exists. This test is not for a compute
 
 function Invoke-Winget {
     winget @args --disable-interactivity
-    if ($LASTEXITCODE -ne 0) { throw "winget $($args[0]) failed: $LASTEXITCODE" }
+    # The second code only means warnings: an older winget does not know the newest manifest version.
+    if ($LASTEXITCODE -notin 0, -1978335192) { throw "winget $($args[0]) failed: $LASTEXITCODE" }
 }
 Invoke-Winget validate --manifest $Manifest
 Invoke-Winget settings --enable LocalManifestFiles

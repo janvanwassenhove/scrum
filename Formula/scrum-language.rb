@@ -10,7 +10,7 @@ class ScrumLanguage < Formula
 
   def install
     libexec.install "bin", "lib", "examples", "docs"
-    (bin/"scrum").write_env_script libexec/"bin/scrum", PATH: "#{Formula["openjdk"].opt_bin}:$PATH"
+    (bin/"scrum").write_env_script libexec/"bin/scrum", PATH: "#{formula_opt_bin("openjdk")}:$PATH"
   end
 
   test do
