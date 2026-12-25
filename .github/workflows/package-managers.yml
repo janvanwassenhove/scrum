@@ -28,6 +28,7 @@ jobs:
 
   winget:
     runs-on: windows-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - name: Write the manifest of the version in the formula

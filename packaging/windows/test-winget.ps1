@@ -12,7 +12,14 @@ function Invoke-Winget {
 }
 Invoke-Winget validate --manifest $Manifest
 Invoke-Winget settings --enable LocalManifestFiles
-Invoke-Winget install --manifest $Manifest --scope user --silent --accept-package-agreements --accept-source-agreements
+$watch = Start-Job { Start-Sleep 25
+  Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'setup|scrum|smartscreen|consent|winget|WindowsPackage|cmd' } | ForEach-Object { "$($_.ProcessId) <$($_.ParentProcessId) $($_.Name) :: $($_.CommandLine)" }
+  Get-Process | Where-Object MainWindowTitle | ForEach-Object { "WINDOW $($_.Name): $($_.MainWindowTitle)" }
+  Get-ChildItem $env:TEMP -Recurse -Filter '*SCRUM*' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue; if ($_.Extension -eq '.log') { Get-Content $_.FullName -Tail 40 } }
+  Test-Path "$env:LOCALAPPDATA\Programs\SCRUM\bin"
+  Get-Process winget, scrum-setup* -ErrorAction SilentlyContinue | Stop-Process -Force
+}
+try { Invoke-Winget install --manifest $Manifest --scope user --silent --accept-package-agreements --accept-source-agreements } finally { Receive-Job $watch -Wait }
 & "$dir\bin\scrum.bat" --test development\examples\Invoice.scrum
 if ($LASTEXITCODE -ne 0) { throw 'SCRUM does not work after the installation' }
 Invoke-Winget uninstall --manifest $Manifest --silent
