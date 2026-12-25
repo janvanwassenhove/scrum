@@ -56,8 +56,11 @@ Some programs relied on things that were never agreed. `scrum --validate` finds 
 
 ## Next: 2.3 (spring 2027, Java 28)
 
-- Tested on Java 28, with new default models
-- SCRUM in `winget` and Homebrew
+- Tested on Java 28. The CI already runs on an early version, and everything works
+- New default models, checked shortly before the release
+- SCRUM in Homebrew (done)
+- A signed setup wizard for Windows, and then SCRUM in `winget`. Without a signature, Windows stops `winget install`
+- Packages stop when the signature of the Java inside is not right
 - What users of 2.2 run into
 
 ## Later: 3.0 (autumn 2027, Java 29 LTS)

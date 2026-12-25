@@ -5,11 +5,16 @@ SCRUM follows Java: a release every six months, shortly after the new Java in Ma
 library updates every month.
 
 **Which Java?** SCRUM is built for the latest LTS (`maven.compiler.release` in `pom.xml`), so that it runs on every
-Java from there on. The CI also tests on the newest Java.
+Java from there on. The CI also tests on the newest Java, and on an early version of the next one. That last job may fail:
+it shows in time what has to change.
+
+**Whose Java?** The packages contain Eclipse Temurin, and a release stops when its signature is not right. The CI gets the
+newest Java from Oracle, so that a problem at one supplier does not stop everything. Is there a security incident at
+a supplier? Then do not release until you know which files are safe.
 
 ## Checklist
 
-1. Add the new Java to `matrix.java` in [ci.yml](../.github/workflows/ci.yml). Is it an LTS? Then also raise
+1. Add the new Java to `matrix.java` in [ci.yml](../.github/workflows/ci.yml), and raise the early version in `next-java`. Is it an LTS? Then also raise
    `maven.compiler.release`, the version in [release.yml](../.github/workflows/release.yml) and
    [release-mac.yml](../.github/workflows/release-mac.yml), and "Java 25" in the launchers, installers and docs.
 2. Merge the Dependabot pull requests. Lombok usually needs an update for a new Java.
@@ -25,7 +30,7 @@ Java from there on. The CI also tests on the newest Java.
    Sooner: `gh workflow run sync-releases.yml -R janvanwassenhove/mITyJohn`, and when that is done
    `gh workflow run deploy.yml -R janvanwassenhove/mITyJohn`.
 
-9. Optional: update winget and Homebrew, as described below.
+9. Update winget and Homebrew, as described below.
 
 A version with a suffix, such as `2.2.0-rc.1`, becomes a pre-release. The installers skip it unless you ask for it.
 
@@ -40,15 +45,20 @@ the `.pkg`.
 
 ## winget and Homebrew
 
-Every release has a `package-managers.zip` with files that are ready to use. They have to be sent by hand, from your own account:
+Every release has a `package-managers.zip` with files that are ready to use:
 
-- **winget:** `winget validate <folder>`, and then send the `winget` folder as a pull request to
-  [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), in `manifests/j/janvanwassenhove/SCRUM/<version>`.
-  Microsoft reviews it. After that `winget install janvanwassenhove.SCRUM` works.
-- **Homebrew:** put `scrum-language.rb` in the folder `Formula` of a repository named `homebrew-scrum`. After that
-  `brew install janvanwassenhove/scrum/scrum-language` works. It uses the Java of Homebrew, on every Mac and on Linux.
+- **Homebrew:** copy `homebrew/scrum-language.rb` to the folder [Formula](../Formula) and open a pull request. This
+  repository is also the Homebrew tap, so after the merge everyone gets the new version. It uses the Java of Homebrew.
+- **winget:** not yet. Windows SmartScreen stops the setup wizard, because it is not signed: `winget install` shows a
+  warning, and waits forever when nobody is there to answer it. Sign the setup wizard first; the
+  [SignPath Foundation](https://signpath.org) does that for free for open source projects that it accepts. Then send the
+  `winget` folder as a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), in
+  `manifests/j/janvanwassenhove/SCRUM/<version>`. Microsoft reviews it, and asks you to sign its contributor agreement.
 
-Do not mention these commands in the installation guide before they work.
+The [Package managers](../.github/workflows/package-managers.yml) workflow installs, runs and removes the release with
+Homebrew on Linux and macOS, and checks the winget manifest. It starts when the formula changes.
+
+Do not mention winget in the installation guide before it works.
 
 ## The Mac package
 

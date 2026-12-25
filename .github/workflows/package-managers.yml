@@ -1,0 +1,49 @@
+# Tries the Homebrew formula and checks the winget manifest. Only when they change, because this uses the published release.
+name: Package managers
+
+on:
+  pull_request:
+    paths:
+      - 'Formula/**'
+      - 'packaging/manifests.sh'
+      - 'packaging/test-homebrew.sh'
+      - '.github/workflows/package-managers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    name: Homebrew on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - run: packaging/test-homebrew.sh
+
+  winget:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write the manifest of the version in the formula
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^ *version "\(.*\)"/\1/p' Formula/scrum-language.rb)
+          gh release download "v$version" --pattern SHA256SUMS.txt
+          packaging/manifests.sh "$version" . target/manifests
+          diff --strip-trailing-cr Formula/scrum-language.rb target/manifests/homebrew/scrum-language.rb
+      - name: Check the manifest
+        # Without installing: SmartScreen stops a setup that is not signed. See docs/RELEASE-PROCESS.md.
+        shell: pwsh
+        run: |
+          winget validate --manifest target\manifests\winget --disable-interactivity
+          # The second code means warnings: an older winget does not know the newest manifest version.
+          if ($LASTEXITCODE -notin 0, -1978335192) { exit 1 }
+          exit 0

@@ -23,7 +23,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          # Two suppliers, so that the newest Java still gets tested when one of them has a problem.
+          distribution: ${{ matrix.java == '25' && 'temurin' || 'oracle' }}
           java-version: ${{ matrix.java }}
           cache: maven
       - run: mvn -B verify
@@ -46,3 +47,22 @@ jobs:
               packaging/linux.sh x64
               packaging/test-linux.sh x64 ;;
           esac
+
+  next-java:
+    # An early version of the next Java. It may fail: this shows in time what has to change, and blocks nothing.
+    name: Java 28 (early access)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oracle-actions/setup-java@fff43251af9936a0e6a4d5d0946e14f1680e9b6b # v1.5.0
+        with:
+          website: jdk.java.net
+          release: 28
+      - run: java -version && mvn -B verify
+      - name: Bundle, install and run
+        run: |
+          packaging/bundle.sh linux-x64
+          target/bundle/scrum-*/installers/install.sh
+          ~/.local/bin/scrum --version
+          ~/.local/bin/scrum --test development/examples/Invoice.scrum

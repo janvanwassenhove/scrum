@@ -26,6 +26,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          verify-signature: true # this Java goes into the packages
           cache: maven
       - name: Check that the tag matches pom.xml
         if: github.ref_type == 'tag'

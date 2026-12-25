@@ -26,6 +26,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          verify-signature: true # this Java goes into the packages
           cache: maven
       - name: Build and test
         run: mvn -B verify

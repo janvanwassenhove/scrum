@@ -46,6 +46,17 @@ Open a new terminal and check it with `scrum --version`.
 The installer checks the download against its published checksum, puts SCRUM in your own profile and adds the `scrum`
 command to your PATH. Run the same command again to **upgrade**. This works from version 2.1.0.
 
+## With Homebrew
+
+On every Mac, also with an Intel processor, and on Linux. Homebrew installs Java with it:
+
+```sh
+brew tap janvanwassenhove/scrum https://github.com/janvanwassenhove/scrum
+brew install janvanwassenhove/scrum/scrum-language
+```
+
+Upgrade with `brew upgrade scrum-language` and remove with `brew uninstall scrum-language`.
+
 ## By hand
 
 Download the file for your computer from the [releases](https://github.com/janvanwassenhove/scrum/releases), extract it
