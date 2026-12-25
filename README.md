@@ -17,6 +17,7 @@ and losely inspired by the Scrum (software development) framework (hence the nam
 - [API Definitions](#api-definitions)
 - [Error Handling](#error-handling)
 - [Documentation](#documentation)
+- [Code signing policy](#code-signing-policy)
 - [Roadmap](ROADMAP.md)
 - [Credits](#credits)
 
@@ -371,6 +372,12 @@ scrum --debug yourfile.scrum
 
 Everything is in [docs](docs/README.md). What comes next, and how you can help, is in the [roadmap](ROADMAP.md).
 
+## Code signing policy
+
+The releases are not signed yet. SCRUM is applying for free code signing provided by [SignPath.io](https://about.signpath.io),
+with a certificate by [SignPath Foundation](https://signpath.org). Who may sign what, and what SCRUM does with your data:
+[code signing policy](docs/CODE-SIGNING.md).
+
 ## Credits
 The base code started from a sample project of @alexandermakeev [toy-language](https://github.com/alexandermakeev/toy-language).
 A very fine starting base to get a good comprehension of developing a new programming language.
@@ -388,4 +395,4 @@ Since SCRUM is built on top of Java, Scrummy and Duke (Java's mascot) are best f
 ---
 
 **Copyright (c) 2023-2026 Jan Van Wassenhove**  
-Licensed under terms specified in [LICENSE](LICENSE) file.
+Licensed under terms specified in [LICENSE](LICENSE) file. The software of others in SCRUM is in [THIRD-PARTY.md](THIRD-PARTY.md).

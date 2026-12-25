@@ -91,7 +91,7 @@ jobs:
           ## Install
 
           **Windows:** download and start `scrum-setup-windows-x64.exe`. Windows can warn about an unknown publisher:
-          choose *More info* and *Run anyway*.
+          choose *More info* and *Run anyway*. See the [code signing policy](https://github.com/janvanwassenhove/scrum/blob/master/docs/CODE-SIGNING.md).
           **Linux:** install the `.deb` or `.rpm` for your computer.
 
           Or with one command. No Java or administrator rights needed, and it also upgrades:
