@@ -60,6 +60,7 @@
                 <include>LICENSE</include>
                 <include>README.md</include>
                 <include>ROADMAP.md</include>
+                <include>THIRD-PARTY.md</include>
             </includes>
         </fileSet>
     </fileSets>

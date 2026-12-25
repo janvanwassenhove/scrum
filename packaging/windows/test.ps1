@@ -11,6 +11,8 @@ function Start-Installer([string]$File, [string[]]$Options) {
     (Start-Process $File (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') + $Options) -Wait -PassThru).ExitCode
 }
 $before = Get-UserPath
+$info = (Get-Item $Setup).VersionInfo # a signature needs these
+Assert ($info.ProductName.Trim() -eq 'SCRUM' -and $info.ProductVersion.Trim() -match '^\d+\.\d+\.\d+') "it says what it is: $($info.ProductName.Trim()) $($info.ProductVersion.Trim())"
 $log = Join-Path ([IO.Path]::GetTempPath()) 'scrum-setup.log'
 
 $full = Join-Path ([IO.Path]::GetTempPath()) 'not scrum'

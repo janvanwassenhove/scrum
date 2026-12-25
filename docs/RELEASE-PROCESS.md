@@ -40,8 +40,12 @@ The workflows make the setup wizard for Windows (Inno Setup, in `packaging/windo
 (`packaging/linux.sh`) and the `.pkg` (`packaging/macos.sh`). They install, run, upgrade and remove each one, and publish
 nothing when that fails. The CI does the same for every pull request, except for the Mac.
 
-They are not signed. With a certificate, sign the `.exe` after `build.ps1` and use `productsign` and `notarytool` for
-the `.pkg`.
+They are not signed yet. The [code signing policy](CODE-SIGNING.md) is ready for the application to the
+[SignPath Foundation](https://signpath.org/apply). After they accept SCRUM: send the `.exe` to SignPath in
+[release.yml](../.github/workflows/release.yml), before the checksums are made
+([how](https://docs.signpath.io/trusted-build-systems/github)), and change "not signed yet" in the README, the policy, the
+installation guide, the release notes in that workflow and the website. For the `.pkg`, use `productsign` and `notarytool`
+with an Apple certificate.
 
 ## winget and Homebrew
 

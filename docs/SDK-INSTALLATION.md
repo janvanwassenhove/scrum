@@ -16,7 +16,7 @@ From version 2.2. Download the file for your computer from the
 
 On Windows the wizard also lets you run `.scrum` files with a double click. The window stays open until you press a key.
 
-The files are not signed yet, because that needs paid certificates. Windows shows *Windows protected your PC*: choose
+The files are not signed yet; see the [code signing policy](CODE-SIGNING.md). Windows shows *Windows protected your PC*: choose
 *More info* and *Run anyway*. On a Mac, open *System Settings*, *Privacy & Security* and choose *Open Anyway*. The
 checksum of every file is in `SHA256SUMS.txt`.
 

@@ -59,7 +59,8 @@ Some programs relied on things that were never agreed. `scrum --validate` finds 
 - Tested on Java 28. The CI already runs on an early version, and everything works
 - New default models, checked shortly before the release
 - SCRUM in Homebrew (done)
-- A signed setup wizard for Windows, and then SCRUM in `winget`. Without a signature, Windows stops `winget install`
+- A signed setup wizard for Windows, and then SCRUM in `winget`. Without a signature, Windows stops `winget install`.
+  The [code signing policy](docs/CODE-SIGNING.md) is ready, the application to the SignPath Foundation is next
 - Packages stop when the signature of the Java inside is not right
 - What users of 2.2 run into
 
