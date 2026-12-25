@@ -1,4 +1,4 @@
-# Tries the Homebrew formula and the winget manifest. Only when they change, because this installs the published release.
+# Tries the Homebrew formula and checks the winget manifest. Only when they change, because this uses the published release.
 name: Package managers
 
 on:
@@ -7,7 +7,6 @@ on:
       - 'Formula/**'
       - 'packaging/manifests.sh'
       - 'packaging/test-homebrew.sh'
-      - 'packaging/windows/test-winget.ps1'
       - '.github/workflows/package-managers.yml'
   workflow_dispatch:
 
@@ -40,5 +39,11 @@ jobs:
           gh release download "v$version" --pattern SHA256SUMS.txt
           packaging/manifests.sh "$version" . target/manifests
           diff --strip-trailing-cr Formula/scrum-language.rb target/manifests/homebrew/scrum-language.rb
-      - shell: pwsh
-        run: packaging/windows/test-winget.ps1 target\manifests\winget
+      - name: Check the manifest
+        # Without installing: SmartScreen stops a setup that is not signed. See docs/RELEASE-PROCESS.md.
+        shell: pwsh
+        run: |
+          winget validate --manifest target\manifests\winget --disable-interactivity
+          # The second code means warnings: an older winget does not know the newest manifest version.
+          if ($LASTEXITCODE -notin 0, -1978335192) { exit 1 }
+          exit 0
