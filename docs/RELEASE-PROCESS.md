@@ -50,9 +50,10 @@ Every release has a `package-managers.zip` with files that are ready to use:
 - **Homebrew:** copy `homebrew/scrum-language.rb` to the folder [Formula](../Formula) and open a pull request. This
   repository is also the Homebrew tap, so after the merge everyone gets the new version. It uses the Java of Homebrew.
 - **winget:** not yet. Windows SmartScreen stops the setup wizard, because it is not signed: `winget install` shows a
-  warning, and waits forever when nobody is there to answer it. Sign the setup wizard first. Then send the `winget` folder as a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs),
-  in `manifests/j/janvanwassenhove/SCRUM/<version>`. Microsoft reviews it. The first time, it asks you to sign its
-  contributor agreement.
+  warning, and waits forever when nobody is there to answer it. Sign the setup wizard first; the
+  [SignPath Foundation](https://signpath.org) does that for free for open source projects that it accepts. Then send the
+  `winget` folder as a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), in
+  `manifests/j/janvanwassenhove/SCRUM/<version>`. Microsoft reviews it, and asks you to sign its contributor agreement.
 
 The [Package managers](../.github/workflows/package-managers.yml) workflow installs, runs and removes the release with
 Homebrew on Linux and macOS, and checks the winget manifest. It starts when the formula changes.
